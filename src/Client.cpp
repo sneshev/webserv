@@ -12,7 +12,7 @@ Client::~Client()
 void Client::closeClient(int error)
 {
 	close (_clientSocket);
-	throw ClientRuntimeError(strerror(error));
+	throw std::runtime_error(strerror(error));
 }
 
 void Client::receiveData()
@@ -118,7 +118,3 @@ void Client::createResponse()
 	_httpResponse.push_back(response);
 	_httpRequest.pop_front();
 }
-
-Client::ClientRuntimeError::ClientRuntimeError(const std::string& message)
-: std::runtime_error(message)
-{}

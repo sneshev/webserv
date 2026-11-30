@@ -28,10 +28,22 @@ class Server
 				virtual const char* what() const noexcept;
 		}
 
+		class ClientRuntimeError: public std::runtime_error
+		{
+			public:
+				ClientRuntimeError(const std::string& message);
+		}
+
+		// do we need a failed to accept client? 
+
 	private:
+		void handleIncomingData();
+		void handleOutgoingData();
+
 		void createServerSocket();
 		void bindServerSocket();
 		void listenServerSocket();
 		void acceptClient();
+		void closeClient();
 		void closeServer();
 };

@@ -46,27 +46,55 @@ void Server::listenServerSocket()
 }
 
 void Server::run()
-{}
+{
+	/*handle poll in here and only call acceptClient, handleIncomingData
+	and handleOutgoingData through poll*/
+}
 
-// ofcourse this function should only be called after poll
+
 void Server::acceptClient()
 {
 	int clientSocket;
 
 	clientSocket = accept(_serverSocket, nullptr, nullptr);
 	if (clientSocket == ERROR)
-		throw ClientRuntimeError(strerror(errno));
+		throw std::runtime_error(strerror(errno));
 
 	Client client(clientSocket);
 	_clients.push_back(client);
 }
 
+void Server::handleIncomingData()
+{
+	try
+	{
+		_client[x].handleRequest
+	}
+	catch(/*catch runtime_error*/)
+	{
+		/*display set errno*/
+		/*throw ClientRuntimeError, but it isnt needed actually, just close the connection
+		so when do we need this? put it back in client.hpp?*/
+	}
+}
+
+void Server::handleOutgoingData()
+{
+}
+
+void Server::closeClient()
+{}
+
 void Server::closeServer()
 {
-	// i should disconnect all clients gracefully
+	// i should disconnect all clients gracefully, call closeClient
 }
 
 const char* Server::FailedToInitialize::what() const
 {
 	return "Failed to initialize server";
 }
+
+Client::ClientRuntimeError::ClientRuntimeError(const std::string& message)
+: std::runtime_error(message)
+{}

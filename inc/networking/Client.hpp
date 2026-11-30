@@ -29,12 +29,6 @@ class Client
 
 		void handleRequest();
 		void handleResponse();
-		
-		class ClientRuntimeError: public std::runtime_error
-		{
-			public:
-				ClientRuntimeError(const std::string& message);
-		}
 
 	private:
 		void closeClient(int error);
