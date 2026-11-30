@@ -12,6 +12,7 @@
 #include <sys/socket.h>
 #include <exception>
 #include <deque>
+#include <errno.h>
 
 class Client
 {
@@ -26,11 +27,19 @@ class Client
 		Client(int clientSocket, const ServerConfig& config);
 		~Client();
 
-		void closeSocket();
-		void receiveData();
-		void sendData();
 		void handleRequest();
 		void handleResponse();
+
+	private:
+		void closeClient();
+		void receiveData();
+		void sendData();
 		void parseRequest();
 		void createResponse();
+
+		class ClientError: public std::runtime_error
+		{
+			public:
+				ClientError(const std::string& message);
+		}
 };

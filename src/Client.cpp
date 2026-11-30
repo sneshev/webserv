@@ -5,16 +5,13 @@ Client::Client(int clientSocket, const ServerConfig& config) : _clientSocket(cli
 
 Client::~Client()
 {
-	closeSocket();
+	close(_clientSocket);
 }
 
-void Client::closeSocket()
+void Client::closeClient(int error)
 {
-	// i dont think it will ever be invalid because we will not create client without valid socket
-	if (_clientSocket > 0)
-		close(_clientSocket);
-
-	_clientSocket = -1;
+	close (_clientSocket);
+	throw ClientErrorEncountered(strerror(error));
 }
 
 void Client::receiveData()
@@ -25,8 +22,8 @@ void Client::receiveData()
 	{
 		ssize_t byteCount = recv(_clientSocket, buf, 4096, 0);
 
-		if (byteCount == CONNECTION_CLOSED)
-			closeSocket();
+		if (byteCount == 0)
+			return ;
 
 		if (byteCount == ERROR)
 		{
@@ -34,7 +31,8 @@ void Client::receiveData()
 				return ;
 			if (errno == EINTR)
 				continue ;
-			// else we should close the client? I have to look through all the errno cases again
+
+			closeClient(errno);
 		}
 
 		_httpParser.appendUnparsedBuffer(std::string(buf, byteCount));
@@ -43,34 +41,29 @@ void Client::receiveData()
 
 void Client::sendData()
 {
-	std::string response = _httpResponse.front();
+	std::string& response = _httpResponse.front();
 
-	while (1)
+	while (!response.empty())
 	{
-		ssize_t byteCount = send(_clientSocket, response.c_str(), response.size());
+		ssize_t byteCount = send(_clientSocket, response.c_str(), response.size(), 0);
 
-		if (byteCount == CONNECTION_CLOSED)
-			closeSocket();
+		if (byteCount == 0)
+			return ;
 
 		if (byteCount == ERROR)
 		{
 			if (errno == EAGAIN || errno == EWOULDBLOCK)
-				break ;
+				return ;
 			if (errno == EINTR)
 				continue ;
-			// else we should close the client? I have to look through all the errno cases again
+
+			closeClient(errno);
 		}
 
 		response.substr(byteCount);
-
-		if (response.empty())
-		{
-			_httpResponse.pop_front();
-			return ;
-		}
 	}
 
-	_httpResponse.front() = response;
+	_httpResponse.pop_front();
 }
 
 void Client::handleRequest()
@@ -124,3 +117,6 @@ void Client::createResponse()
 	_httpResponse.push_back(response);
 	_httpRequest.pop_front();
 }
+
+Client::ClientError::ClientError(const std::string& message) : std::runtime_error(message)
+{}
