@@ -7,6 +7,7 @@
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <string>
+#include <errno.h>
 
 class Server
 {
@@ -21,11 +22,16 @@ class Server
 
 		void run();
 
+		class FailedToInitialize : public std::exception
+		{
+			public:
+				virtual const char* what() const noexcept;
+		}
+
 	private:
-		void createSocket();
-		void bindSocket();
-		void listenSocket();
+		void createServerSocket();
+		void bindServerSocket();
+		void listenServerSocket();
 		void acceptClient();
 		void closeServer();
-
 };

@@ -1,6 +1,7 @@
 #include "Client.hpp"
 
-Client::Client(int clientSocket, const ServerConfig& config) : _clientSocket(clientSocket), _config(config)
+Client::Client(int clientSocket, const ServerConfig& config)
+: _clientSocket(clientSocket), _config(config)
 {}
 
 Client::~Client()
@@ -11,7 +12,7 @@ Client::~Client()
 void Client::closeClient(int error)
 {
 	close (_clientSocket);
-	throw ClientErrorEncountered(strerror(error));
+	throw ClientRuntimeError(strerror(error));
 }
 
 void Client::receiveData()
@@ -118,5 +119,6 @@ void Client::createResponse()
 	_httpRequest.pop_front();
 }
 
-Client::ClientError::ClientError(const std::string& message) : std::runtime_error(message)
+Client::ClientRuntimeError::ClientRuntimeError(const std::string& message)
+: std::runtime_error(message)
 {}

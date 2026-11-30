@@ -29,17 +29,17 @@ class Client
 
 		void handleRequest();
 		void handleResponse();
+		
+		class ClientRuntimeError: public std::runtime_error
+		{
+			public:
+				ClientRuntimeError(const std::string& message);
+		}
 
 	private:
-		void closeClient();
+		void closeClient(int error);
 		void receiveData();
 		void sendData();
 		void parseRequest();
 		void createResponse();
-
-		class ClientError: public std::runtime_error
-		{
-			public:
-				ClientError(const std::string& message);
-		}
 };
