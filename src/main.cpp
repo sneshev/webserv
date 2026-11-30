@@ -1,7 +1,50 @@
 #include "webserv.hpp"
 #include "../inc/ServerConfig.hpp"
+#include "../inc/Lexer.hpp"
+
+
+const char* tokenTypeToString(TokenType type) {
+	switch (type) {
+		case TokenType::Word:
+			return "";
+			// return "Word";
+		case TokenType::LBrace:
+			return "{";
+		case TokenType::RBrace:
+			return "}";
+		case TokenType::Semicolon:
+			return ";";
+		case TokenType::Eof:
+			return "Eof";
+	}
+	return "Unknown";
+}
 
 int main() {
+	std::vector<Token> tokens = tokenize("config/example.conf");
+	for (std::vector<Token>::iterator it = tokens.begin(); it != tokens.end(); ++it) {
+		std::cout 
+		<< it->word 
+		<< tokenTypeToString(it->type) 
+		// << " line=" << it->line 
+		<< "\n";
+	}
+	std::cout << std::endl;
+}
+
+
+
+
+
+/*
+
+ServerConfig getServer();
+int main() {
+	ServerConfig server = getServer();
+	server.print();
+}
+
+ServerConfig getServer() {
 	ServerConfig server;
 	server.setRoot("./www");
 	server.setIndex("./www/index.html");
@@ -45,5 +88,7 @@ int main() {
 	server.addLocation(uploads);
 	server.addLocation(redirect);
 
-	server.print();
+	return (server);
 }
+
+*/

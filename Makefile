@@ -1,6 +1,6 @@
 NAME = webserv
 
-FLAGS = -Wall -Wextra -Werror -g -MMD -MP
+FLAGS = -Wall -Wextra -Werror -g -MMD -MP -std=c++17 
 
 SRCS = $(wildcard src/*.cpp)
 OBJS = $(SRCS:src/%.cpp=obj/%.o)
