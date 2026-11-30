@@ -19,7 +19,7 @@ class Client
 		int							_clientSocket;
 		HttpRequestParser 			_httpParser;
 		std::deque<HttpRequest>		_httpRequest;
-		std::deque<HttpResponse>	_httpResponse;
+		std::deque<std::string>		_httpResponse;
 		const ServerConfig& 		_config;
 
 	public:
