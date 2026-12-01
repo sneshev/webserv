@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/16 14:07:07 by yaepark           #+#    #+#             */
-/*   Updated: 2026/11/26 19:22:11 by yaepark          ###   ########.fr       */
+/*   Updated: 2026/12/01 12:45:05 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -29,7 +29,6 @@ class HttpRequest
 	if there is a need to inspect indivual byte values use unsigned char and
 	access with operator[]. use .size() and NOT strlen()*/
 	std::string _body; //
-	void clearRequest();
 
 	public:
 	HttpRequest();

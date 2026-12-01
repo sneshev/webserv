@@ -1,18 +1,17 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HttpRequest.cpp                                    :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/11/23 15:58:00 by yaepark       #+#    #+#                 */
-/*   Updated: 2026/11/25 15:01:56 by yaepark       ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HttpRequest.cpp                                    :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/11/23 15:58:00 by yaepark           #+#    #+#             */
+/*   Updated: 2026/12/01 14:29:07 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "HttpRequest.hpp"
-#include "StringUtils.hpp"
-
+#include "http/HttpRequest.hpp"
+#include "utils/StringUtils.hpp"
 
 HttpRequest::HttpRequest()
 {
@@ -91,15 +90,23 @@ void HttpRequest::addHeader(const PairString& singleHeader)
 
 VectorPairString HttpRequest::searchHeaders(const std::string& headerName) const
 {
-	std::string name = lowerStr(headerName);
 	VectorPairString result;
 
 	for (const PairString& headerPair : _headers)
 	{
-		if (name == lowerStr(headerPair.first))
+		if (isEqualIgnoreCase(headerPair.first, headerName))
 		{
 			result.push_back(headerPair);
 		}
 	}
 	return (result);
+}
+
+void HttpRequest::resetRequest()
+{
+	_method.clear();
+	_requestTarget.clear();
+	_httpVersion.clear();
+	_headers.clear();
+	_body.clear();
 }
