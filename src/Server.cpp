@@ -1,6 +1,6 @@
 #include "Server.hpp"
 
-Server::Server()
+Server::Server(const ServerConfig& config) : _config(config)
 {
 	try
 	{
@@ -60,7 +60,7 @@ void Server::acceptClient()
 	if (clientSocket == ERROR)
 		throw std::runtime_error(strerror(errno));
 
-	Client client(clientSocket);
+	Client client(clientSocket, _config);
 	_clients.push_back(client);
 }
 

@@ -8,16 +8,17 @@
 #include <sys/types.h>
 #include <string>
 #include <errno.h>
+#include <cstring>
 
 class Server
 {
 	private:
 		int					_serverSocket;
 		std::vector<Client> _clients;
-		const ServerConfig &_config;
+		const ServerConfig&	_config;
 
 	public:
-		Server();
+		Server(const ServerConfig& config);
 		~Server();
 
 		void run();
@@ -26,13 +27,13 @@ class Server
 		{
 			public:
 				virtual const char* what() const noexcept;
-		}
+		};
 
-		class ClientRuntimeError: public std::runtime_error
-		{
-			public:
-				ClientRuntimeError(const std::string& message);
-		}
+		// class ClientRuntimeError: public std::runtime_error
+		// {
+		// 	public:
+		// 		ClientRuntimeError(const std::string& message);
+		// }
 
 		// do we need a failed to accept client? 
 
