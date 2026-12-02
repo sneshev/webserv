@@ -1,34 +1,83 @@
 #include "webserv.hpp"
 #include "../inc/ServerConfig.hpp"
 #include "../inc/Lexer.hpp"
+#include "../inc/Parser.hpp"
 
 
-const char* tokenTypeToString(TokenType type) {
-	switch (type) {
-		case TokenType::Word:
-			return "";
-			// return "Word";
-		case TokenType::LBrace:
-			return "{";
-		case TokenType::RBrace:
-			return "}";
-		case TokenType::Semicolon:
-			return ";";
-		case TokenType::Eof:
-			return "Eof";
-	}
-	return "Unknown";
+// const char* tokenTypeToString(TokenType type) {
+// 	switch (type) {
+// 		case TokenType::Word:
+// 			return "";
+// 			// return "Word";
+// 		case TokenType::LBrace:
+// 			return "{";
+// 		case TokenType::RBrace:
+// 			return "}";
+// 		case TokenType::Semicolon:
+// 			return ";";
+// 		case TokenType::Eof:
+// 			return "Eof";
+// 	}
+// 	return "Unknown";
+// }
+
+// void printTokens(std::vector<Token> tokens) {
+// 	for (std::vector<Token>::iterator it = tokens.begin(); it != tokens.end(); ++it) {
+// 		std::cout 
+// 		<< it->word 
+// 		<< tokenTypeToString(it->type) 
+// 		<< " line=" << it->line 
+// 		<< "\n";
+// 	}
+// }
+
+std::string printDepth(size_t depth) {
+	while (depth-- > 0)
+		std::cout << "	";
+	;
+	return ("");
 }
 
-int main() {
-	std::vector<Token> tokens = tokenize("config/example.conf");
-	for (std::vector<Token>::iterator it = tokens.begin(); it != tokens.end(); ++it) {
-		std::cout 
-		<< it->word 
-		<< tokenTypeToString(it->type) 
-		// << " line=" << it->line 
-		<< "\n";
+void printParseNode(std::vector<ParseNode> nodes, size_t depth) {
+	for (std::vector<ParseNode>::iterator n = nodes.begin(); n != nodes.end(); ++n) {
+		std::cout
+		<< printDepth(depth) << "name -> " << n->name << "\n"
+		<< printDepth(depth) <<"arg -> " << n->arg << "\n";
+
+		if (!n->directives.empty()) {
+			std::cout << printDepth(depth) <<"directives:\n";
+			for (std::vector<Directive>::iterator dir = n->directives.begin(); dir !=  n->directives.end(); ++dir) {
+				std::cout
+				<< printDepth(depth+1) << dir->name << " -> ";
+				for (std::vector<std::string>::iterator arg = dir->args.begin(); arg != dir->args.end(); ++arg) {
+					std::cout << *arg << " ";
+				}
+				std::cout << std::endl;
+			}
+		}
+
+		if (!n->children.empty()) {
+			std::cout << printDepth(depth) << "children:\n";
+			printParseNode(n->children, depth+1);
+		}
+		std::cout << std::endl;
 	}
+
+}
+
+int main(int argc, char* argv[]) {
+	const char *file;
+	argc == 1 ? file = "config/example.conf" : file = argv[1];
+
+	std::vector<Token> tokens = tokenize(file);
+
+	try {
+		std::vector<ParseNode> nodes = parse(tokens);
+		printParseNode(nodes, 0);
+	} catch (const std::exception& e) {
+		std::cout << e.what();
+	}
+
 	std::cout << std::endl;
 }
 

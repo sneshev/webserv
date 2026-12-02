@@ -29,7 +29,6 @@ class ConfigFileParser {
 	private:
 		const std::vector<Token>&	_tokens;
 		std::size_t					_pos = 0;
-		std::size_t					_depth = 0;
 		
 		std::vector<ParseNode>		_nodes;
 
@@ -39,7 +38,7 @@ class ConfigFileParser {
 		Token expect(TokenType type);
 		Token expect(std::string s);
 
-		ParseNode parseBlock(const ParseNode& currentBlock);
+		ParseNode parseBlock(ParseNode& currentBlock);
 
 	public:
 		ConfigFileParser(const std::vector<Token>& tokens);
@@ -52,6 +51,4 @@ class ConfigFileParser {
 
 };
 
-std::vector<ParseNode> parse(const std::vector<Token>& tokens) {
-	return ConfigFileParser(tokens).run();
-}
+std::vector<ParseNode> parse(const std::vector<Token>& tokens);
