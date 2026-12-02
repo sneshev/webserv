@@ -19,9 +19,12 @@ char ConfigFileLexer::advance() {
 	if (atEnd())
 		return ('\0');
 
+	++_column;
 	char c = _source[_pos++];
-	if (c == '\n')
+	if (c == '\n') {
 		++_line;
+		_column = 0;
+	}
 
 	return (c);
 }
@@ -43,7 +46,7 @@ void ConfigFileLexer::goToNextToken() {
 }
 
 Token ConfigFileLexer::readWord() {
-	Token token(TokenType::Word, _line);
+	Token token(TokenType::Word, _line, _column);
 	token.word += advance();
 
 	while (!atEnd()) {
@@ -66,17 +69,17 @@ std::vector<Token> ConfigFileLexer::run() {
 	while (!atEnd()) {
 		switch (peek()) {
 			case '{': 
-				tokens.emplace_back(Token(TokenType::LBrace, _line));
+				tokens.emplace_back(Token(TokenType::LBrace, _line, _column));
 				advance();
 				break;
 
 			case '}':
-				tokens.emplace_back(Token(TokenType::RBrace, _line));
+				tokens.emplace_back(Token(TokenType::RBrace, _line, _column));
 				advance();
 				break;
 
 			case ';':
-				tokens.emplace_back(Token(TokenType::Semicolon, _line));
+				tokens.emplace_back(Token(TokenType::Semicolon, _line, _column));
 				advance();
 				break;
 
@@ -86,7 +89,7 @@ std::vector<Token> ConfigFileLexer::run() {
 		}
 		goToNextToken();
 	}
-	tokens.emplace_back(Token(TokenType::Eof, _line));
+	tokens.emplace_back(Token(TokenType::Eof, _line, _column));
 	return (tokens);
 }
 

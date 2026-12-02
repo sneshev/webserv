@@ -1,34 +1,28 @@
 #include "Parser.hpp"
 
-static char getTokenChar(TokenType type) {
+static std::string getTokenString(TokenType type) {
 	switch (type)
 	{
-		case TokenType::LBrace:		return ('{');
-		case TokenType::RBrace:		return ('}');
-		case TokenType::Semicolon:	return (';');
-		default:	return ('?');
+		case TokenType::LBrace:		return ("token \'{\'");
+		case TokenType::RBrace:		return ("token \'}\'");
+		case TokenType::Semicolon:	return ("token \';\'");
+		case TokenType::Word:		return ("word");
+		default:					return ("\'?\'");
 	}
 }
 
-static std::string unexpectedEndOfFile(std::size_t line) { 
-	return ("Unexpected end of file at line " + std::to_string(line));
+static std::string unexpectedEndOfFile() { 
+	return ("Unexpected end of file");
 }
 
-// static std::string unexpectedToken(std::string& s, std::size_t line) {
-// 	return ("Unexpected token \"" + s + "\" at line " + std::to_string(line));
-// }
-
-static std::string unexpectedToken(char c, std::size_t line) {
-	return ("Unexpected token \'" + std::string(1, c) + "\' at line " + std::to_string(line));
+static std::string unexpectedToken(std::string s, std::size_t line, std::size_t column) {
+	return ("Unexpected " + s + ": ln " + std::to_string(line) + ", col " + std::to_string(column));
 } 
 
-static std::string expectedToken(std::string& s, std::size_t line) {
-	return ("Expected \"" + s + "\" at line " + std::to_string(line));
+static std::string expectedToken(std::string s, std::size_t line, std::size_t column) {
+	return ("Expected " + s + ": ln " + std::to_string(line) + ", col " + std::to_string(column));
 }
 
-static std::string expectedToken(char c, std::size_t line) {
-	return ("Expected token \'" + std::string(1, c) + "\' at line " + std::to_string(line));
-} 
 
 ConfigFileParser::ConfigFileParser(const std::vector<Token>& tokens)
 	: _tokens(tokens)
@@ -57,7 +51,10 @@ Token ConfigFileParser::expect(TokenType type) {
 		return (t);
 	}
 
-	throw (ParserError(expectedToken(getTokenChar(type), t.line)));
+	if (type == TokenType::Word)
+		throw(ParserError(unexpectedToken(getTokenString(t.type), t.line, t.column)));
+	else 
+		throw (ParserError(expectedToken(getTokenString(type), t.line, t.column)));
 
 }
 
@@ -68,13 +65,14 @@ Token ConfigFileParser::expect(std::string s) {
 		return (t);
 	}
 
-	throw (ParserError(expectedToken(s, t.line)));
+	throw (ParserError(expectedToken(s, t.line, t.column)));
 }
 
 ParseNode ConfigFileParser::parseBlock(ParseNode& currentBlock) {
 	while (!atEnd() && peek().type != TokenType::RBrace) {
 		std::string name = expect(TokenType::Word).word;
 		std::vector<std::string> args;
+		args.emplace_back(expect(TokenType::Word).word);
 
 		Token t = peek();
 		while(t.type == TokenType::Word) {
@@ -82,6 +80,7 @@ ParseNode ConfigFileParser::parseBlock(ParseNode& currentBlock) {
 			advance();
 			t = peek();
 		}
+
 		switch (t.type)
 		{
 			case TokenType::Semicolon: { // is a directive
@@ -91,15 +90,15 @@ ParseNode ConfigFileParser::parseBlock(ParseNode& currentBlock) {
 			}  
 			case TokenType::LBrace: { //is a block
 				advance();
-				ParseNode child(name, args[0]);
+				ParseNode child(name, args);
 				currentBlock.children.emplace_back(parseBlock(child));
 				break;
 			} 
 			case TokenType::Eof: {
-				throw(ParserError(unexpectedEndOfFile(t.line)));
+				throw(ParserError(unexpectedEndOfFile()));
 			}
 			default: {
-				throw (ParserError(unexpectedToken(getTokenChar(t.type), t.line)));
+				throw (ParserError(unexpectedToken(getTokenString(t.type), t.line, t.column)));
 			}
 		}
 	}
@@ -107,13 +106,15 @@ ParseNode ConfigFileParser::parseBlock(ParseNode& currentBlock) {
 		advance();
 		return (currentBlock);
 	}
-	throw (ParserError(unexpectedEndOfFile(peek().line)));
+	throw (ParserError(unexpectedEndOfFile()));
 }
 
 
 std::vector<ParseNode> ConfigFileParser::run() {
-	std::vector<ParseNode> nodes;
+	if (atEnd())
+		throw (ParserError(unexpectedEndOfFile()));
 
+	std::vector<ParseNode> nodes;
 	while (!atEnd()) {
 		expect("server");
 		expect(TokenType::LBrace);

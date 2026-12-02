@@ -13,13 +13,13 @@ struct Directive {
 
 struct ParseNode {
 	std::string name;
-	std::string arg; // std::vector<std::string> args;
+	std::vector<std::string> args;
 
 	std::vector<Directive> directives;
 	std::vector<ParseNode> children;
 
-	ParseNode(std::string& inName, std::string& inArg)
-		: name(inName), arg(inArg) {}
+	ParseNode(std::string& inName, std::vector<std::string>& inArgs)
+		: name(inName), args(inArgs) {}
 
 	ParseNode(const char* inName)
 		: name(inName) {}

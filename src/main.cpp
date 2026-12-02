@@ -40,9 +40,14 @@ std::string printDepth(size_t depth) {
 
 void printParseNode(std::vector<ParseNode> nodes, size_t depth) {
 	for (std::vector<ParseNode>::iterator n = nodes.begin(); n != nodes.end(); ++n) {
-		std::cout
-		<< printDepth(depth) << "name -> " << n->name << "\n"
-		<< printDepth(depth) <<"arg -> " << n->arg << "\n";
+		std::cout << printDepth(depth) << "name -> " << n->name << "\n";
+		if (!n->args.empty()) {
+			std::cout << printDepth(depth) <<"args -> ";
+			for (std::vector<std::string>::iterator a = n->args.begin(); a != n->args.end(); ++a) {
+				std::cout << *a << " ";
+			}
+			std::cout << std::endl;
+		}
 
 		if (!n->directives.empty()) {
 			std::cout << printDepth(depth) <<"directives:\n";
