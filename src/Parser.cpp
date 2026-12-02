@@ -45,10 +45,12 @@ const Token& ConfigFileParser::advance() {
 
 
 Token ConfigFileParser::expect(TokenType type) {
+	if (atEnd())
+		throw(ParserError(unexpectedEndOfFile()));
+
 	Token t = peek();
 	if (t.type == type) {
-		advance();
-		return (t);
+		return (advance());
 	}
 
 	if (type == TokenType::Word)
@@ -59,9 +61,8 @@ Token ConfigFileParser::expect(TokenType type) {
 }
 
 Token ConfigFileParser::expect(std::string s) {
-	Token t = peek();
-	if (t.type == TokenType::Word && t.word == s) {
-		advance();
+	Token t = expect(TokenType::Word);
+	if (t.word == s) {
 		return (t);
 	}
 
