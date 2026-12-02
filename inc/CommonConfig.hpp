@@ -6,7 +6,7 @@
 #include <string>
 #include <set>
 
-class Config {
+class CommonConfig {
 	protected:
 		std::string _root;
 		std::string _index;
@@ -15,10 +15,10 @@ class Config {
 		bool	_autoIndex;
 
 	public:
-		Config();
-		Config(const Config& other);
-		Config& operator=(const Config& other);
-		~Config();
+		CommonConfig();
+		CommonConfig(const CommonConfig& other);
+		CommonConfig& operator=(const CommonConfig& other);
+		~CommonConfig();
 
 
 		const std::string&	getRoot() const;

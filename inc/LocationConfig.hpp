@@ -1,13 +1,13 @@
 #pragma once
 
-#include "Config.hpp"
+#include "CommonConfig.hpp"
 
 #include <iostream>
 #include <cstdint>
 #include <string>
 #include <set>
 
-class LocationConfig : public Config {
+class LocationConfig : public CommonConfig {
 	private:
 		std::set<std::string> _allowedMethods;
 		std::string	_path;
@@ -21,7 +21,7 @@ class LocationConfig : public Config {
 	public:
 		LocationConfig();
 		LocationConfig(const std::string& path);
-		LocationConfig(const Config& defaults);
+		LocationConfig(const CommonConfig& defaults);
 		LocationConfig(const LocationConfig& other);
 		LocationConfig& operator=(const LocationConfig& other);
 		~LocationConfig();

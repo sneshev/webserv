@@ -1,12 +1,12 @@
 #include "../inc/ServerConfig.hpp"
 
 ServerConfig::ServerConfig() 
-	: Config()
+	: CommonConfig()
 { }
 
 ServerConfig& ServerConfig::operator=(const ServerConfig& other) {
 	if (this != &other) {
-		Config::operator=(other);
+		CommonConfig::operator=(other);
 		_locations = other._locations;
 		_endpoints = other._endpoints;
 		_errorPages = other._errorPages;

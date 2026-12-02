@@ -1,7 +1,7 @@
 #pragma once
 
 #include "LocationConfig.hpp"
-#include "Config.hpp"
+#include "CommonConfig.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -14,7 +14,7 @@ struct ListenEndpoint {
 	std::uint16_t	port;
 };
 
-class ServerConfig : public Config {
+class ServerConfig : public CommonConfig {
 	private:
 		std::vector<LocationConfig>	_locations;
 		std::vector<ListenEndpoint> _endpoints;

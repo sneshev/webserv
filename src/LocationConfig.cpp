@@ -1,16 +1,16 @@
 #include "../inc/LocationConfig.hpp"
 
 LocationConfig::LocationConfig()
-	: Config(), _redirectCode(0) 
+	: CommonConfig(), _redirectCode(0) 
 { }
 
 LocationConfig::LocationConfig(const std::string& path)
-	: Config(), _path(path), _redirectCode(0) 
+	: CommonConfig(), _path(path), _redirectCode(0) 
 { }
 
 
-LocationConfig::LocationConfig(const Config& defaults)
-	: Config(defaults), _redirectCode(0)
+LocationConfig::LocationConfig(const CommonConfig& defaults)
+	: CommonConfig(defaults), _redirectCode(0)
 { }
 
 LocationConfig::~LocationConfig() {
@@ -19,7 +19,7 @@ LocationConfig::~LocationConfig() {
 
 LocationConfig& LocationConfig::operator= (const LocationConfig& other) {
 	if (this != &other) {
-		Config::operator=(other);
+		CommonConfig::operator=(other);
 		_allowedMethods = other._allowedMethods;
 		_path = other._path;
 		_uploadPath = other._uploadPath;
