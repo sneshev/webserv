@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/01 14:00:09 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/01 15:04:01 by yaepark          ###   ########.fr       */
+/*   Updated: 2026/12/03 17:37:28 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -20,5 +20,14 @@ class HttpResponse;
 void testHttpRequest1(HttpRequest& request);
 //fills out a response validly and verify the fields are set correctly
 void testHttpResponse1(HttpResponse& response);
-
+//POST request with body
+void testHttpRequestPost(void);
+//GET without body
+void testHttpRequestGet(void);
+//two request same buffer
+void testHttpRequestTwo(void);
+//incomplete request
+void testHttpRequestIncomplete(void);
+//one complete and one incomplete request
+void testHttpRequestCompleteIncomplete(void);
 #endif

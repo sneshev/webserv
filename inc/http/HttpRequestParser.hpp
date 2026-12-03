@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/24 12:08:09 by yaepark           #+#    #+#             */
-/*   Updated: 2026/11/26 19:04:55 by yaepark          ###   ########.fr       */
+/*   Updated: 2026/12/03 17:22:02 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -30,6 +30,22 @@ class HttpRequestParser
 	std::string _requestBuffer; //buffer of one complete request
 	HttpRequest _parsedRequest;//object containing the parsed _requestBuffer
 	int _errorStatusCode = 0;//0 for no error, and a non-zero status code if there is a parsing error
+
+	void resetParserState();
+	void saveRequestBuffer(size_t parsedBytes);
+	void removeParsedBytes(size_t parsedBytes);
+	int parseRequestLineAndHeaders(HttpRequest& tmp, size_t& parsedBytes);
+	eParseResult parseRequestBody(HttpRequest& tmp, size_t& parsedBytes);
+	eParseResult parseContentLengthAndTransferEncoding(HttpRequest& tmp,
+		const VectorPairString& contentLengthHeaders,
+		const VectorPairString& transferEncodingHeaders,
+		size_t& parsedBytes);
+	eParseResult parseTransferEncoding(HttpRequest &tmp,
+		const VectorPairString& transferEncodingHeaders,
+		size_t& parsedBytes);
+	eParseResult parseContentLength(HttpRequest &tmp,
+		const VectorPairString& contentLengthHeaders,
+		size_t& parsedBytes);
 
 	public:
 	HttpRequestParser();
