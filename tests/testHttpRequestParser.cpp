@@ -87,4 +87,13 @@ void testHttpRequestCompleteIncomplete(void)
     runtest(buffer);
 }
 
+void testHttpRequestError(void)
+{
+    std::string buffer =
+    "POST /submit HTTP/1.1\r\n"
+    "Host: localhost:8080\r\n"
+    "Content-Length: s5\r\n\r\n";
+    runtest(buffer);
+}
+
 

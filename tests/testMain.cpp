@@ -22,6 +22,8 @@ int main()
 	testHttpRequestIncomplete();
 	//one complete and one incomplete request
 	testHttpRequestCompleteIncomplete();
+	//request with an error (invalid content length)
+	testHttpRequestError();
 	return (0);
 
 }

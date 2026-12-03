@@ -13,10 +13,9 @@
 #ifndef HTTP_HANDLER_HPP
 # define HTTP_HANDLER_HPP
 
-#  include "HttpTypes.hpp"
+# include "http/HttpResponse.hpp"
 
 class HttpRequest;
-class HttpResponse;
 class ServerConfig;
 
 class HttpHandler
@@ -30,6 +29,7 @@ class HttpHandler
 	HttpHandler& operator=(const HttpHandler& other);
 
 	const ServerConfig& _config;
+	HttpResponse _response;
 
 	public:
 	HttpHandler(const ServerConfig& config);
@@ -37,8 +37,7 @@ class HttpHandler
 
 	/* Handles request using one of the allowed methods: GET, POST, DELETE
 		Adds default headers, set connection-related headers, ensure response headers
-		are consistent,  builds the request, and serializes it for sending
-		saves response to _response */
+		are consistent,  builds the response, and saves response to _response */
 	const HttpResponse& handleRequest(const HttpRequest& request);
 	const HttpResponse& createErrorResponse(int statusCode);
 };
