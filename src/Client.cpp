@@ -12,7 +12,7 @@ Client::~Client()
 void Client::closeClient(int error)
 {
 	close (_clientSocket);
-	throw std::runtime_error(strerror(error));
+		throw std::runtime_error(strerror(error));
 }
 
 void Client::receiveData()

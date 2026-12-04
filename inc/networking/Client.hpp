@@ -13,6 +13,7 @@
 #include <exception>
 #include <deque>
 #include <errno.h>
+#include <string.h>
 
 class Client
 {
