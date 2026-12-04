@@ -24,12 +24,8 @@ class Builder {
 		CommonConfigData _commonData;
 		ServerConfigData _serverData;	
 	
-		ServerConfig	buildServer(const ParseNode& node);
-		LocationConfig	buildLocation(const ParseNode& node);
-
-
-
-		void			addDirective(const Directive& dir);
+		void			addServerDirective(const Directive& dir);
+		LocationConfig	buildLocation(const ParseNode& child, const CommonConfigData& parentData);
 
 		void	setRoot(const Directive& dir);
 		void	setIndex(const Directive& dir);

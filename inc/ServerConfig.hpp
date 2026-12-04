@@ -29,7 +29,7 @@ class ServerConfig : public CommonConfig {
 		std::map<std::uint16_t, std::string>	_errorPages; // number and path to file
 
 	public:
-		ServerConfig(const CommonConfigData& inCommonData, const ServerConfigData& inServerData);
+		ServerConfig(const CommonConfigData& inCommonData, const ServerConfigData& inServerData, const std::vector<LocationConfig> inLocations);
 
 		// ServerConfig();
 		// ServerConfig(const ServerConfig& other);
@@ -39,12 +39,9 @@ class ServerConfig : public CommonConfig {
 		const std::vector<LocationConfig>&			getLocations() const;
 		const std::vector<ListenEndpoint>&			getEndpoints() const;
 		const std::map<std::uint16_t, std::string>&	getErrorPages() const;
-		
-		const LocationConfig*						findLocation(const std::string& uri) const;
 
-		// void	addEndpoint(const ListenEndpoint& endpoint);
-		// void	addLocation(const LocationConfig& location);
-		// void	setErrorPage(std::uint16_t code, const std::string& path);
+		// const std::string&							getErrorPage(std::uint16_t code) const;
+		// const LocationConfig*						findLocation(const std::string& uri) const;
 
 		void	print();
 	};

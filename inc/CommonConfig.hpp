@@ -25,10 +25,11 @@ class CommonConfig {
 		bool	_autoIndex;
 
 	public:
-		CommonConfig();
-		CommonConfig(const CommonConfig& other);
-		CommonConfig& operator=(const CommonConfig& other);
-		~CommonConfig();
+		CommonConfig(const CommonConfigData& inData);
+		// CommonConfig();
+		// CommonConfig(const CommonConfig& other);
+		// CommonConfig& operator=(const CommonConfig& other);
+		// ~CommonConfig();
 
 
 		const std::string&	getRoot() const;

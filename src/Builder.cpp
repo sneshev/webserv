@@ -156,7 +156,7 @@ void Builder::setErrorPage(const Directive& dir) {
 }
 
 
-void Builder::addDirective(const Directive& dir) {
+void Builder::addServerDirective(const Directive& dir) {
 	switch (getDirectiveType(dir.name))
 	{
 		case DirectiveType::Root: {
@@ -192,19 +192,16 @@ void Builder::addDirective(const Directive& dir) {
 	}
 }
 
+LocationConfig	buildLocation(const ParseNode& node, const CommonConfigData& parentData) {
+	CommonConfigData	commonData;
+	LocationConfigData	locationData;
 
-//ServerConfig(commonData, serverData)
-ServerConfig Builder::buildServer(const ParseNode& node) {
-	for (const Directive& dir : node.directives) {
-		addDirective(dir);
-	}
+	// ...
+	// ...
 
+	return (LocationConfig(commonData, locationData));
 }
 
-
-LocationConfig Builder::buildLocation(const ParseNode& node) {
-
-}
 
 
 void Builder::resetServerData() {
@@ -221,15 +218,21 @@ std::vector<ServerConfig> Builder::run(const std::vector<ParseNode>& nodes) {
 	std::vector<ServerConfig> serverConfigs;
 
 	for (const ParseNode& node : nodes) {			
-			serverConfigs.emplace_back(buildServer(node));
-			
-			resetServerData();
+		for (const Directive& dir : node.directives) {
+			addServerDirective(dir);
+		}
+
+		std::vector<LocationConfig> locations;
+		for (const ParseNode& child : node.children) {
+			locations.emplace_back(buildLocation(child, _commonData));
+		}
+
+		serverConfigs.emplace_back(ServerConfig(_commonData, _serverData, locations));
+		resetServerData();
 	}
+
+	return (serverConfigs);
 }
-
-
-
-
 
 
 
