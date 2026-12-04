@@ -41,7 +41,7 @@ class HttpHandler
 		Adds default headers, set connection-related headers, ensure response headers
 		are consistent,  builds the response, and saves response to _response */
 	const HttpResponse& handleRequest(const HttpRequest& request);
-	const HttpResponse& createErrorResponse(int statusCode);
+
 	const HttpResponse& createErrorResponse(int statusCode, const std::string& unparsedBuffer);
 };
 #endif

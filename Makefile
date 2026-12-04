@@ -6,7 +6,8 @@ INCLUDES = -I inc
 
 SRCS =	$(wildcard src/*.cpp) \
 		$(wildcard src/http/*.cpp) \
-		$(wildcard src/utils/*.cpp)
+		$(wildcard src/utils/*.cpp) \
+		$(wildcard src/config/*.cpp)
 
 OBJS = $(patsubst src/%.cpp,obj/%.o,$(SRCS))
 DEPS = $(OBJS:.o=.d)

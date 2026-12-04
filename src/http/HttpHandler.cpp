@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/12/03 17:59:20 by yaepark       #+#    #+#                 */
-/*   Updated: 2026/12/04 15:19:37 by yaepark       ########   odam.nl         */
+/*   Updated: 2026/12/04 17:12:54 by yaepark       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -21,7 +21,6 @@ HttpHandler::~HttpHandler()
 {
 
 }
-
 
 std::string getReasonPhraseFromCode(int statusCode)
 {
@@ -65,17 +64,6 @@ std::string getHttpVersionForResponse(const std::string& unparsedBuffer)
 	if (httpVersion == "HTTP/1.1" || httpVersion == "HTTP/1.0")
 		return (httpVersion);
 	return ("HTTP/1.1");
-}
-
-const HttpResponse& HttpHandler::createErrorResponse(int statusCode)
-{
-	_response.clearResponse();
-	_response.setHttpVersion( "HTTP/1.1");
-	_response.setStatusCode(statusCode);
-	_response.setReasonPhrase(getReasonPhraseFromCode(statusCode));
-	_response.addHeader(PairString("Content-Length", "0"));
-	_response.addHeader(PairString("Connection", "close"));
-	return(_response);
 }
 
 const HttpResponse& HttpHandler::createErrorResponse(int statusCode, const std::string& unparsedBuffer)
