@@ -7,8 +7,11 @@ struct Directive {
 	std::string name;
 	std::vector<std::string> args;
 
-	Directive(std::string& inName, std::vector<std::string> inArgs)
-		: name(inName), args(inArgs) {}
+	std::size_t line;
+	std::size_t column;
+
+	Directive(std::string& inName, std::vector<std::string> inArgs, std::size_t inLine, std::size_t inColumn)
+		: name(inName), args(inArgs), line(inLine), column(inColumn) {}
 };
 
 struct ParseNode {

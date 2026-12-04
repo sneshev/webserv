@@ -126,7 +126,7 @@ std::vector<ParseNode> ConfigFileParser::run() {
 	return (nodes);
 }
 
-ConfigFileParser::ParserError:: ParserError(const std::string& message)
+ConfigFileParser::ParserError::ParserError(const std::string& message)
 	: std::runtime_error(message)
 { }
 

@@ -6,6 +6,16 @@
 #include <string>
 #include <set>
 
+struct CommonConfigData {
+		std::string root;
+		std::string index;
+		std::size_t	clientMaxBodySize;
+		bool		autoIndex;
+
+		bool		autoIndexFlag = 0;
+		bool		clientMaxBodySizeFlag = 0;
+};
+
 class CommonConfig {
 	protected:
 		std::string _root;
