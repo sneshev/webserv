@@ -28,6 +28,9 @@ int main()
 	testHttpRequestErrorHttpVersion1();
 	testHttpRequestErrorHttpVersion2();
 	testHttpRequestErrorHttpVersion3();
+
+	HttpResponse response;
+	testHttpResponse1(response);
 	return (0);
 
 }

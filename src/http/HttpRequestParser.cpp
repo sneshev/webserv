@@ -6,11 +6,12 @@
 /*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/12/03 15:14:12 by yaepark       #+#    #+#                 */
-/*   Updated: 2026/12/04 15:27:33 by yaepark       ########   odam.nl         */
+/*   Updated: 2026/12/04 18:00:08 by yaepark       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "http/HttpRequestParser.hpp"
+#include <sstream>
 
 HttpRequestParser::HttpRequestParser()
 {
@@ -118,7 +119,7 @@ void parseHeaders(std::string headers, HttpRequest& tmp)
 		std::string headerLine = headers.substr(0, headers.find("\r\n"));
 		headers.erase(0, headers.find("\r\n") + 2);
 		std::string headerName = headerLine.substr(0, headerLine.find(":"));
-		std::string headerValue = headerLine.substr(headerLine.find(":") + 2);
+		std::string headerValue = headerLine.substr(headerLine.find(":") + 2); // +2 to skip ':' and SPACE
 		tmp.addHeader(PairString(headerName, headerValue));
 	}
 }

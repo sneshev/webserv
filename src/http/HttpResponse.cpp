@@ -1,17 +1,18 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   HttpResponse.cpp                                   :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/12/01 12:45:49 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/01 15:00:45 by yaepark          ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   HttpResponse.cpp                                   :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/12/01 12:45:49 by yaepark       #+#    #+#                 */
+/*   Updated: 2026/12/04 17:38:30 by yaepark       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "http/HttpResponse.hpp"
 #include "utils/StringUtils.hpp"
+#include <sstream>
 
 HttpResponse::HttpResponse()
 {
@@ -47,18 +48,16 @@ const std::string& HttpResponse::serialize()
 	_serializedResponse.clear();
 	if (isValid())
 	{
-		std::string result;
-		result += _httpVersion + " "
-					+ std::to_string(_statusCode) + " "
-					+ _reasonPhrase + "\r\n";
-		for (const PairString& header : _headers)
+		std::ostringstream result;
+		result << _httpVersion << " " << _statusCode << " "
+				<< _reasonPhrase << "\r\n";
+		for (const PairString& h : _headers)
 		{
-			result += header.first + ": "
-						+ header.second + "\r\n";
+			result << h.first << ": " << h.second << "\r\n";
 		}
-		result += "\r\n";
-		result += _body;
-		_serializedResponse = result;
+		result << "Content-Length: " << _body.size() << "\r\n";
+		result << "\r\n" << _body;
+		_serializedResponse = result.str();
 	}
 	return (_serializedResponse);
 }
@@ -92,13 +91,9 @@ void HttpResponse::removeHeader(const std::string& headerName)
 	for (VectorPairString::iterator it = _headers.begin(); it != _headers.end();)
 	{
 		if (isEqualIgnoreCase(it->first, headerName))
-		{
 			it = _headers.erase(it);
-		}
 		else
-		{
 			++it;
-		}
 	}
 }
 void HttpResponse::clearHeaders()
