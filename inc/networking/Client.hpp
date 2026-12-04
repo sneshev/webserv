@@ -31,9 +31,10 @@ class Client
 		void handleResponse();
 
 	private:
-		void closeClient(int error);
-		void receiveData();
-		void sendData();
-		void parseRequest();
-		void createResponse();
+		void	closeClient(int error);
+		void	receiveData();
+		void	sendData();
+		void	createRequest();
+		void	createResponse();
+		void	createErrorResponse();
 };

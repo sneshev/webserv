@@ -70,12 +70,17 @@ void Client::sendData()
 void Client::handleRequest()
 {
 	receiveData();
-	parseRequest();
 
-	if (_httpRequest.empty())
-		return;
-
-	createResponse();
+	eParseResult result = _httpParser.parseRequest();
+	if (result == PARSE_INCOMPLETE)
+		return ;
+	if (result == PARSE_ERROR)
+		createErrorResponse();
+	if (result == PARSE_SUCCESS)
+	{
+		createRequest();
+		createResponse();
+	}
 }
 
 void Client::handleResponse()
@@ -86,35 +91,37 @@ void Client::handleResponse()
 	sendData();
 }
 
-void Client::parseRequest()
+void Client::createRequest()
 {
-	eParseResult result = _httpParser.parseRequest();
-
-	switch(result)
-	{
-		case PARSE_SUCCESS:
-		{
-			HttpRequest request = _httpParser.getParsedRequest();
-			_httpRequest.push_back(request);
-			return ;
-		}
-		case PARSE_ERROR:
-		{
-			// make the request return an error page?
-			return;
-		}
-		case PARSE_INCOMPLETE:
-			return ;
-	}
+	HttpRequest request;
+	
+	request = _httpParser.getParsedRequest();
+	_httpRequest.push_back(request);
 }
 
 void Client::createResponse()
 {
-	HttpHandler handler(_config);
+	HttpHandler		handler(_config);
+	HttpResponse	response;
+	std::string		serializedResponse;
 
-	HttpResponse response = handler.handleRequest(_httpRequest.front());
-	std::string serializedResponse = response.serialize();
+	response = handler.handleRequest(_httpRequest.front());
+	serializedResponse = response.serialize();
 
-	_httpResponse.push_back(response);
+	_httpResponse.push_back(serializedResponse);
 	_httpRequest.pop_front();
 }
+
+void Client::createErrorResponse()
+{
+	HttpHandler			handler(_config);
+	HttpResponse		errorResponse;
+	std::string			serializedErrorResponse;
+	HttpRequestParser&	p = _httpParser;
+
+	errorResponse = handler.createErrorResponse(p.getErrorStatusCode(), p.getUnparsedBuffer());
+	serializedErrorResponse = errorResponse.serialize();
+
+	_httpResponse.push_back(serializedErrorResponse);
+}
+
