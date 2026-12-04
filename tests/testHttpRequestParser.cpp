@@ -87,7 +87,7 @@ void testHttpRequestCompleteIncomplete(void)
     runtest(buffer);
 }
 
-void testHttpRequestError(void)
+void testHttpRequestErrorBadRequest(void)
 {
     std::string buffer =
     "POST /submit HTTP/1.1\r\n"
@@ -97,3 +97,28 @@ void testHttpRequestError(void)
 }
 
 
+void testHttpRequestErrorHttpVersion1(void)
+{
+    std::string buffer =
+    "GET /index.html HTTP/1,0\r\n"
+    "Host: localhost:8080\r\n"
+    "\r\n";
+    runtest(buffer);
+}
+
+void testHttpRequestErrorHttpVersion2(void)
+{
+    std::string buffer =
+    "GET /index.html HTTP/1.\r\n"
+    "Host: localhost:8080\r\n"
+    "\r\n";
+    runtest(buffer);
+}
+void testHttpRequestErrorHttpVersion3(void)
+{
+    std::string buffer =
+    "GET /index.html HTTP/1.2\r\n"
+    "Host: localhost:8080\r\n"
+    "\r\n";
+    runtest(buffer);
+}

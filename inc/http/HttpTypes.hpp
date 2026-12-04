@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   HttpTypes.hpp                                      :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/11/23 15:31:54 by yaepark           #+#    #+#             */
-/*   Updated: 2026/11/26 18:32:18 by yaepark          ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   HttpTypes.hpp                                      :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/11/23 15:31:54 by yaepark       #+#    #+#                 */
+/*   Updated: 2026/12/04 13:51:41 by yaepark       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -20,6 +20,7 @@
 //!add more status codes https://www.rfc-editor.org/info/rfc9112/#section-3
 enum eStatusCode
 {
+	STATUS_DEFAULT = 0,
 	STATUS_OK = 200,
 	STATUS_BAD_REQUEST = 400,
 	STATUS_UNAUTHORIZED_ERROR = 401,

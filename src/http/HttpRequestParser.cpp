@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   HttpRequestParser.cpp                              :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/12/03 15:14:12 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/03 17:56:33 by yaepark          ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   HttpRequestParser.cpp                              :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/12/03 15:14:12 by yaepark       #+#    #+#                 */
+/*   Updated: 2026/12/04 15:27:33 by yaepark       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -62,13 +62,54 @@ void HttpRequestParser::removeParsedBytes(size_t parsedBytes)
 	_unparsedBuffer.erase(0, parsedBytes);
 }
 
-void parseRequestLine(std::string requestLine, HttpRequest& tmp)
+
+bool isValidMethod(const std::string method)
+{
+	if (method.empty())
+		return (false);
+	std::string invalidChar = "()<>@,;:\\\"/[]?={}";
+	for (char c : method)
+	{
+		int unsignedC = static_cast<unsigned char>(c);
+		if (unsignedC <= 32 || unsignedC >= 127)
+			return (false);
+		if (invalidChar.find(c) != std::string::npos)
+			return (false);
+	}
+	return (true);
+}
+
+eStatusCode checkHttpVersion(const std::string httpVersion)
+{
+	if (httpVersion.size() != 8)
+		return (STATUS_BAD_REQUEST);
+	if (httpVersion.compare(0, 5, "HTTP/") != 0)
+		return (STATUS_BAD_REQUEST);
+	std::string sub = httpVersion.substr(5);
+	std::string digits = "0123456789";
+	if (digits.find(sub.at(0)) == std::string::npos)
+		return (STATUS_BAD_REQUEST);
+	if (sub.at(1) != '.')
+		return (STATUS_BAD_REQUEST);
+	if (digits.find(sub.at(2)) == std::string::npos)
+		return (STATUS_BAD_REQUEST);
+	if (httpVersion == "HTTP/1.1" || httpVersion == "HTTP/1.0")
+		return (STATUS_DEFAULT);
+	return (STATUS_HTTP_VERSION_NOT_SUPPORTED);
+}
+
+eStatusCode parseRequestLine(std::string requestLine, HttpRequest& tmp)
 {
 	tmp.setMethod(requestLine.substr(0, requestLine.find(" ")));
 	requestLine.erase(0, requestLine.find(" ") + 1);
+	if (!isValidMethod(tmp.getMethod()) || requestLine.empty())
+		return (STATUS_BAD_REQUEST);
 	tmp.setRequestTarget(requestLine.substr(0, requestLine.find(" ")));
 	requestLine.erase(0, requestLine.find(" ") + 1);
+	if (requestLine.empty())
+		return (STATUS_BAD_REQUEST);
 	tmp.setHttpVersion(requestLine);
+	return (checkHttpVersion(tmp.getHttpVersion()));
 }
 void parseHeaders(std::string headers, HttpRequest& tmp)
 {
@@ -82,30 +123,22 @@ void parseHeaders(std::string headers, HttpRequest& tmp)
 	}
 }
 
-int HttpRequestParser::parseRequestLineAndHeaders(HttpRequest& tmp, size_t& parsedBytes)
+eParseResult HttpRequestParser::parseRequestLineAndHeaders(HttpRequest& tmp, size_t& parsedBytes)
 {
 	size_t headerEnd = _unparsedBuffer.find("\r\n\r\n");
 
 	if (headerEnd == std::string::npos)
-		return (EXIT_FAILURE); // Incomplete request, headers not fully received
+		return (PARSE_INCOMPLETE); // Incomplete request, headers not fully received
 	parsedBytes = headerEnd + 4; //including the \r\n\r\n
 	size_t requestLineEnd = _unparsedBuffer.find("\r\n");
 	std::string requestLine = _unparsedBuffer.substr(0, requestLineEnd); //not including \r\n
-	parseRequestLine(requestLine, tmp);
+	_errorStatusCode = parseRequestLine(requestLine, tmp);
+	if (_errorStatusCode)
+		return (PARSE_ERROR);
 	std::string headers = _unparsedBuffer.substr(requestLineEnd + 2, headerEnd - requestLineEnd - 2); // not including \r\n\r\n
 	parseHeaders(headers, tmp);
-	return (EXIT_SUCCESS);
+	return (PARSE_SUCCESS);
 }
-
-/*
-		PARSE_INCOMPLETE:
-			No request is saved.
-			_unparsedBuffer remains unchanged.
-		PARSE_ERROR:
-			No request is saved.
-			_unparsedBuffer remains unchanged.
-			Sets _errorStatusCode to the appropriate HTTP status code.
-*/
 
 eParseResult HttpRequestParser::parseContentLengthAndTransferEncoding(HttpRequest& tmp,
 	const VectorPairString& contentLengthHeaders,
@@ -141,15 +174,24 @@ eParseResult HttpRequestParser::parseContentLength(HttpRequest &tmp,
 		size_t pos;
 		size_t contentLength = std::stoul(contentLengthValue, &pos);
 		if (pos != contentLengthValue.size())
+		{
+			_errorStatusCode = STATUS_BAD_REQUEST;
 			return (PARSE_ERROR); //invalid value for Content-Length e.g. 10abc
+		}
 		if (contentLengthHeaders.size() > 1)
 		{
 			for (const auto& h : contentLengthHeaders) //check for multiple content length headers. If dupes (same values), no error
 			{
 				if (contentLength != std::stoul(h.second, &pos))
+				{
+					_errorStatusCode = STATUS_BAD_REQUEST;
 					return (PARSE_ERROR); // conflicting Content-Lengths
+				}
 				if (pos != h.second.size())
-					return (PARSE_ERROR); //invalid value for Content-Lenghth e.g. 10abc
+				{
+					_errorStatusCode = STATUS_BAD_REQUEST;
+					return (PARSE_ERROR); //invalid value for Content-Length e.g. 10abc
+				}
 			}
 		}
 		if (contentLength > _unparsedBuffer.size() - parsedBytes)
@@ -159,11 +201,13 @@ eParseResult HttpRequestParser::parseContentLength(HttpRequest &tmp,
 	}
 	catch(std::exception& e)
 	{
+		_errorStatusCode = STATUS_BAD_REQUEST;
 		return (PARSE_ERROR); // std::stoul threw a  error
 	}
 	return (PARSE_SUCCESS);
 }
 
+//!! Implement proper whitespace handling
 eParseResult HttpRequestParser::parseRequestBody(HttpRequest& tmp, size_t& parsedBytes)
 {
 	VectorPairString contentLengthHeaders = tmp.searchHeaders("Content-Length");
@@ -185,18 +229,15 @@ eParseResult HttpRequestParser::parseRequest()
 		return (result);
 	size_t parsedBytes = 0;
 	HttpRequest tmp;
-	if (parseRequestLineAndHeaders(tmp, parsedBytes) == EXIT_FAILURE)
-		return(PARSE_INCOMPLETE);
+	result = parseRequestLineAndHeaders(tmp, parsedBytes);
+	if (result != PARSE_SUCCESS)
+		return(result);
 	result = parseRequestBody(tmp, parsedBytes);
 	if (result == PARSE_SUCCESS)
 	{
 		saveRequestBuffer(parsedBytes);
 		_parsedRequest = tmp;
 		removeParsedBytes(parsedBytes);
-	}
-	else if (result == PARSE_ERROR)
-	{
-		_errorStatusCode = STATUS_BAD_REQUEST;
 	}
 	return (result);
 }

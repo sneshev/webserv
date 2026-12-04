@@ -31,6 +31,8 @@ class HttpHandler
 	const ServerConfig& _config;
 	HttpResponse _response;
 
+	const HttpResponse& createErrorResponse(int statusCode, const HttpRequest& request);
+
 	public:
 	HttpHandler(const ServerConfig& config);
 	~HttpHandler();
@@ -40,5 +42,6 @@ class HttpHandler
 		are consistent,  builds the response, and saves response to _response */
 	const HttpResponse& handleRequest(const HttpRequest& request);
 	const HttpResponse& createErrorResponse(int statusCode);
+	const HttpResponse& createErrorResponse(int statusCode, const std::string& unparsedBuffer);
 };
 #endif

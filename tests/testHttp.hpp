@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   testHttp.hpp                                       :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/12/01 14:00:09 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/03 18:24:39 by yaepark          ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   testHttp.hpp                                       :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/12/01 14:00:09 by yaepark       #+#    #+#                 */
+/*   Updated: 2026/12/04 15:33:31 by yaepark       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -31,5 +31,9 @@ void testHttpRequestIncomplete(void);
 //one complete and one incomplete request
 void testHttpRequestCompleteIncomplete(void);
 //request with an error (invalid content length)
-void testHttpRequestError(void);
+void testHttpRequestErrorBadRequest(void);
+//request with unsupported http version
+void testHttpRequestErrorHttpVersion1(void);
+void testHttpRequestErrorHttpVersion2(void);
+void testHttpRequestErrorHttpVersion3(void);
 #endif

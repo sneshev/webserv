@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   HttpRequestParser.hpp                              :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/11/24 12:08:09 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/03 17:22:02 by yaepark          ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   HttpRequestParser.hpp                              :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/11/24 12:08:09 by yaepark       #+#    #+#                 */
+/*   Updated: 2026/12/04 13:46:17 by yaepark       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -34,7 +34,7 @@ class HttpRequestParser
 	void resetParserState();
 	void saveRequestBuffer(size_t parsedBytes);
 	void removeParsedBytes(size_t parsedBytes);
-	int parseRequestLineAndHeaders(HttpRequest& tmp, size_t& parsedBytes);
+	eParseResult parseRequestLineAndHeaders(HttpRequest& tmp, size_t& parsedBytes);
 	eParseResult parseRequestBody(HttpRequest& tmp, size_t& parsedBytes);
 	eParseResult parseContentLengthAndTransferEncoding(HttpRequest& tmp,
 		const VectorPairString& contentLengthHeaders,

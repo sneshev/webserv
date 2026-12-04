@@ -23,7 +23,11 @@ int main()
 	//one complete and one incomplete request
 	testHttpRequestCompleteIncomplete();
 	//request with an error (invalid content length)
-	testHttpRequestError();
+	testHttpRequestErrorBadRequest();
+	//request with unsupported http version
+	testHttpRequestErrorHttpVersion1();
+	testHttpRequestErrorHttpVersion2();
+	testHttpRequestErrorHttpVersion3();
 	return (0);
 
 }
