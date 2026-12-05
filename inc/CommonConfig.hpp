@@ -13,7 +13,7 @@ struct CommonConfigData {
 		bool		autoIndex;
 
 		bool		autoIndexFlag = 0;
-		bool		clientMaxBodySizeFlag = 0;
+		bool		clientMaxBodySizeFlag = DEFAULT_CLIENT_MAX_BODY_SIZE;
 };
 
 class CommonConfig {

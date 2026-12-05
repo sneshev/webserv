@@ -1,6 +1,8 @@
 #include "Builder.hpp"
 #include <string_view>
 #include <charconv>
+#include <limits>
+#include <cctype>
 
 static std::string duplicateDirective(std::string name, std::size_t line, std::size_t column) {
 	return ("Duplicate directive \"" + name + "\": ln " + std::to_string(line) + ", col " + std::to_string(column));
@@ -86,12 +88,14 @@ void Builder::setAutoIndex(const Directive& dir) {
 }
 
 void Builder::setClientMaxBodySize(const Directive& dir) {
-	if (dir.args.size() != 1 || _commonData.clientMaxBodySizeFlag == true)
+	if (dir.args.size() != 1)
 		throw(SemanticError(badArgCount(dir.name, dir.line, dir.column)));
+	else if (_commonData.clientMaxBodySizeFlag == true)
+		throw(SemanticError(duplicateDirective(dir.name, dir.line, dir.column)));
 
 	std::string_view arg = dir.args[0];
 	std::size_t multiplier = 1;
-	std::size_t value;
+	std::size_t value = 0;
 
 	switch (std::tolower(static_cast<unsigned char>(arg.back())))
 	{
@@ -120,7 +124,8 @@ void Builder::setClientMaxBodySize(const Directive& dir) {
 		throw (SemanticError(badArg(dir.name, dir.line, dir.column)));
 	else if (result.ptr != arg.data() + arg.size())
 		throw (SemanticError(badArg(dir.name, dir.line, dir.column)));
-
+	else if (value > std::numeric_limits<std::size_t>::max() / multiplier)
+		throw (SemanticError(badArg(dir.name, dir.line, dir.column)));
 	_commonData.clientMaxBodySizeFlag = true;
 	_commonData.clientMaxBodySize = value * multiplier;
 }
@@ -210,8 +215,10 @@ void Builder::resetServerData() {
 	_serverData.locations.clear();
 	_commonData.root.clear();
 	_commonData.index.clear();
+	_commonData.autoIndex = 0;
 	_commonData.autoIndexFlag = 0;
 	_commonData.clientMaxBodySizeFlag = 0;
+	_commonData.clientMaxBodySizeFlag = DEFAULT_CLIENT_MAX_BODY_SIZE;
 }
 
 std::vector<ServerConfig> Builder::run(const std::vector<ParseNode>& nodes) {
