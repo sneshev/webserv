@@ -31,11 +31,6 @@ class ServerConfig : public CommonConfig {
 	public:
 		ServerConfig(const CommonConfigData& inCommonData, const ServerConfigData& inServerData, const std::vector<LocationConfig> inLocations);
 
-		// ServerConfig();
-		// ServerConfig(const ServerConfig& other);
-		// ServerConfig& operator=(const ServerConfig& other);
-		// ~ServerConfig();
-
 		const std::vector<LocationConfig>&			getLocations() const;
 		const std::vector<ListenEndpoint>&			getEndpoints() const;
 		const std::map<std::uint16_t, std::string>&	getErrorPages() const;

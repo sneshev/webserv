@@ -12,6 +12,8 @@ struct CommonConfigData {
 		std::size_t	clientMaxBodySize = DEFAULT_CLIENT_MAX_BODY_SIZE;
 		bool		autoIndex = 0;
 
+		bool		rootFlag = false;
+		bool		indexFlag = false;
 		bool		autoIndexFlag = false;
 		bool		clientMaxBodySizeFlag = false;
 };

@@ -3,8 +3,8 @@
 CommonConfig::CommonConfig(const CommonConfigData& inData)
 	: _root(inData.root), 
 		_index(inData.index),
-		_autoIndex(inData.autoIndex),
-		_clientMaxBodySize(inData.clientMaxBodySize)
+		_clientMaxBodySize(inData.clientMaxBodySize),
+		_autoIndex(inData.autoIndex)
 { }
 
 // CommonConfig::CommonConfig()

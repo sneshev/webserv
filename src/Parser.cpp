@@ -86,7 +86,7 @@ ParseNode ConfigFileParser::parseBlock(ParseNode& currentBlock) {
 		{
 			case TokenType::Semicolon: { // is a directive
 				advance();
-				currentBlock.directives.emplace_back(Directive(name, args));
+				currentBlock.directives.emplace_back(Directive(name, args, t.line, t.column));
 				break;
 			}  
 			case TokenType::LBrace: { //is a block

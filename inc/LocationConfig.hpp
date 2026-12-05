@@ -5,6 +5,7 @@
 #include <iostream>
 #include <cstdint>
 #include <string>
+#include <vector>
 #include <set>
 
 struct LocationConfigData {
@@ -13,6 +14,8 @@ struct LocationConfigData {
 	std::string				uploadPath;
 	std::uint16_t			redirectCode;
 	std::string				redirectTarget;
+
+	bool allowedMethodsFlag = false;
 };
 
 
@@ -26,17 +29,9 @@ class LocationConfig : public CommonConfig {
 		std::uint16_t	_redirectCode;
 		std::string		_redirectTarget;
 
-		
+		std::vector<LocationConfig>	_locations;		
 	public:
-		LocationConfig(const CommonConfigData& inCommonData, const LocationConfigData& inLocationData);
-
-		// LocationConfig();
-		// LocationConfig(const std::string& path);
-		// LocationConfig(const CommonConfig& defaults);
-		// LocationConfig(const LocationConfig& other);
-		// LocationConfig& operator=(const LocationConfig& other);
-		// ~LocationConfig();
-
+		LocationConfig(const CommonConfigData& inCommonData, const LocationConfigData& inLocationData, const std::vector<LocationConfig>& inLocations);
 
 		const std::set<std::string>& getAllowedMethods() const;
 		bool						 isMethodAllowed(const std::string& method) const;
@@ -47,13 +42,6 @@ class LocationConfig : public CommonConfig {
 		const std::string&	getRedirectTarget() const;
 		const std::string&	getUploadPath() const;
 		bool				canUpload() const;
-
-		// void	setAllowedMethods(const std::set<std::string>& methods);
-		// void	addAllowedMethod(const std::string& method);
-		// void	setPath(const std::string& path);
-		// void	setUploadPath(const std::string& uploadPath);
-		// void	setRedirectCode(std::uint16_t code);
-		// void	setRedirectTarget(const std::string& target);
 
 		void print();
 };

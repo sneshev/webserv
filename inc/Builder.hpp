@@ -20,9 +20,13 @@ enum class DirectiveType {
 };
 
 class Builder {
-	private:	
+	private:
+		std::vector<std::string> _locations;
+
+
+		LocationConfig	buildLocation(const ParseNode& node, CommonConfigData commonData, LocationConfigData locationData);
 		void			addServerDirective(const Directive& dir, CommonConfigData& commonData, ServerConfigData& serverData) const;
-		LocationConfig	buildLocation(const ParseNode& child, const CommonConfigData& parentData) const;
+		void			addLocationDirective(const Directive& dir, CommonConfigData& commonData, LocationConfigData& locationData) const;
 
 		void	setRoot(const Directive& dir, CommonConfigData& commonData) const;
 		void	setIndex(const Directive& dir, CommonConfigData& commonData) const;
@@ -33,8 +37,14 @@ class Builder {
 		void	setEndpoint(const Directive& dir, ServerConfigData& serverData) const;
 		void	setErrorPage(const Directive& dir, ServerConfigData& serverData) const;
 
-		void	resetServerData();
 
+		void setAllowedMethods(const Directive& dir, LocationConfigData& locationData) const;
+		void setPath(const ParseNode& node, LocationConfigData& locationData);
+		void setUploadPath(const Directive& dir, LocationConfigData& locationData) const;
+		void setRedirect(const Directive& dir, LocationConfigData& locationData) const;
+
+		void	resetServerData();
+		bool	isDuplicateLocation(const std::string_view path) const ;
 
 	public:
 		std::vector<ServerConfig> run(const std::vector<ParseNode>& nodes);

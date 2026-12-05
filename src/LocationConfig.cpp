@@ -1,38 +1,15 @@
 #include "../inc/LocationConfig.hpp"
 
-LocationConfig::LocationConfig()
-	: CommonConfig(), _redirectCode(0) 
+LocationConfig::LocationConfig(const CommonConfigData& inCommonData, const LocationConfigData& inLocationData, const std::vector<LocationConfig>& inLocations)
+	: CommonConfig(inCommonData),
+		_allowedMethods(inLocationData.allowedMethods),
+		_path(inLocationData.path),
+		_uploadPath(inLocationData.uploadPath),
+		_redirectCode(inLocationData.redirectCode),
+		_redirectTarget(inLocationData.redirectTarget),
+		_locations(inLocations)
 { }
 
-LocationConfig::LocationConfig(const std::string& path)
-	: CommonConfig(), _path(path), _redirectCode(0) 
-{ }
-
-
-LocationConfig::LocationConfig(const CommonConfig& defaults)
-	: CommonConfig(defaults), _redirectCode(0)
-{ }
-
-LocationConfig::~LocationConfig() {
-
-}
-
-LocationConfig& LocationConfig::operator= (const LocationConfig& other) {
-	if (this != &other) {
-		CommonConfig::operator=(other);
-		_allowedMethods = other._allowedMethods;
-		_path = other._path;
-		_uploadPath = other._uploadPath;
-		_redirectCode = other._redirectCode;
-		_redirectTarget = other._redirectTarget;
-	}
-	return (*this);
-}
-
-LocationConfig::LocationConfig(const LocationConfig& other) 
-{
-	*this = other;
-}
 
 
 const std::set<std::string>& LocationConfig::getAllowedMethods() const {
@@ -65,31 +42,6 @@ bool LocationConfig::canUpload() const {
 
 const std::string& LocationConfig::getUploadPath() const {
 	return (_uploadPath);
-}
-
-
-void LocationConfig::setAllowedMethods(const std::set<std::string>& methods) {
-	_allowedMethods = methods;
-}
-
-void LocationConfig::addAllowedMethod(const std::string& method) {
-	_allowedMethods.insert(method);
-}
-
-void LocationConfig::setPath(const std::string& path) {
-	_path = path;
-}
-
-void LocationConfig::setUploadPath(const std::string& uploadPath) {
-	_uploadPath = uploadPath;
-}
-
-void LocationConfig::setRedirectCode(std::uint16_t code) {
-	_redirectCode = code;
-}
-
-void LocationConfig::setRedirectTarget(const std::string& target) {
-	_redirectTarget = target;
 }
 
 void LocationConfig::print() {

@@ -21,6 +21,9 @@ struct ParseNode {
 	std::vector<Directive> directives;
 	std::vector<ParseNode> children;
 
+	std::size_t line;
+	std::size_t column;
+
 	ParseNode(std::string& inName, std::vector<std::string>& inArgs)
 		: name(inName), args(inArgs) {}
 
