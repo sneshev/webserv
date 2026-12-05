@@ -9,7 +9,7 @@
 			"type": "lldb",
 			"request": "launch",
 			"program": "${workspaceRoot}/webserv",
-			"args": ["config/order.conf"],
+			"args": [],
 			"cwd": "${workspaceRoot}"
 		}
 	]

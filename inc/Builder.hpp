@@ -56,7 +56,7 @@ class Builder {
 
 };
 
-std::vector<ServerConfig> getServerConfigurations(const std::vector<ParseNode>& serverNodes);
+std::vector<ServerConfig> getServerConfigurations(const char* inFile);
 
 
 /*
@@ -78,7 +78,7 @@ std::vector<ServerConfig> getServerConfigurations(const std::vector<ParseNode>& 
 			std::map<std::uint16_t, std::string>	errorPages;
 	};
 
-	
+
 	struct LocationConfigData {
 		std::set<std::string>	allowedMethods;
 		std::string				path;

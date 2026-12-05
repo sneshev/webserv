@@ -61,8 +61,11 @@ static DirectiveType getDirectiveType(const std::string& name) {
 
 
 static bool isValidPath(std::string_view path){
-	if (path.empty() || path[0] != '/')
+	if (path.empty())
 		return (false);
+	if (path.size() == 1 && path[0] == '/')
+		return (true);
+
 	bool wasSlashOrDot = false;
 	for (std::string_view::iterator it = path.begin(); it != path.end(); ++it) {
 		if (!std::isalnum(static_cast<unsigned char>(*it)) && *it != '/' && *it != '-' && *it != '_' && *it != '.')
@@ -128,27 +131,31 @@ void Builder::setIndex(const Directive& dir, CommonConfigData& commonData) const
 	else if (commonData.indexFlag)
 		throw(SemanticError(duplicateDirective(dir.name, dir.line, dir.column)));
 
-	std::filesystem::path indexPath;
-	std::string defaultPath = commonData.index.empty() ? std::string(PROJECT_DIR) : commonData.index;
-	try {
-		indexPath = getAbsolutePath(dir.args[0], defaultPath);
-	} catch (const std::exception& e) {
-		throw(SemanticError(badArg(dir.name, dir.line, dir.column)));
-	};
+	// std::string arg = dir.args[0];
+	// if (arg[0] != '/' || arg.size() < 2 || !(arg[0] == '.' && arg[1] == '/')) 
+	// 	arg.insert(arg.begin(), '/');
 
-	if (!std::filesystem::is_regular_file(indexPath)) {
-		throw(SemanticError(badArg(dir.name, dir.line, dir.column)));
-	}
-	commonData.index = indexPath;
+	// std::filesystem::path indexPath;
+	// std::string defaultPath = commonData.index.empty() ? std::string(PROJECT_DIR) : commonData.index;
+	// try {
+	// 	indexPath = getAbsolutePath(arg, defaultPath);
+	// } catch (const std::exception& e) {
+	// 	throw(SemanticError(badArg(dir.name, dir.line, dir.column)));
+	// };
+	// std::cout << "HERE IS THE PATH OF INDEX: " << indexPath << std::endl;
+	// if (!std::filesystem::is_regular_file(indexPath)) {
+	// 	throw(SemanticError(badArg(dir.name, dir.line, dir.column)));
+	// }
+	commonData.index = dir.args[0];
 	commonData.indexFlag = true;
 }
 
 bool Builder::isDuplicateLocation(const std::string_view inLocation) const{
 	for (std::string_view location : _locations) {
 		if (location == inLocation)
-			return (false);
+			return (true);
 	}
-	return (true);
+	return (false);
 }
 
 void Builder::setPath(const ParseNode& node, LocationConfigData& locationData) {
@@ -424,7 +431,9 @@ std::vector<ServerConfig> Builder::run(const std::vector<ParseNode>& nodes) {
 
 
 
-std::vector<ServerConfig> getServerConfigurations(std::vector<ParseNode>& serverNodes) {
+std::vector<ServerConfig> getServerConfigurations(const char* inFile) {
+	const std::vector<Token> tokens = tokenize(inFile);
+	const std::vector<ParseNode>& serverNodes = parse(tokens);
 	return (Builder().run(serverNodes));
 }
 
