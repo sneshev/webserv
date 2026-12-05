@@ -44,19 +44,31 @@ const std::string& LocationConfig::getUploadPath() const {
 	return (_uploadPath);
 }
 
-void LocationConfig::print() {
-	std::cout << "Printing Location \"" << _path << "\"\n";
+static std::string printDepth(size_t depth) {
+	while (depth-- > 0)
+		std::cout << "	";
+	;
+	return ("");
+}
+
+void LocationConfig::print(size_t depth) {
+	std::cout << printDepth(depth) << "Location \"" << _path << "\"\n";
 	if (!_redirectCode) {
-		std::cout << "allowed methods: "; for (std::set<std::string>::iterator it = _allowedMethods.begin(); it != _allowedMethods.end(); ++it) {std::cout << *it << " "; }; std::cout << "\n";
-		std::cout << "root: " << _root << "\n";
-		std::cout << "index: " << (_index.empty() ? "none" : _index) << "\n";
-		std::cout << "autoindex: " << (_autoIndex ? "on" : "off") << "\n";
-		std::cout << "client max body size: " << _clientMaxBodySize << "\n";
+		std::cout << printDepth(depth) << "allowed methods: "; for (std::set<std::string>::iterator it = _allowedMethods.begin(); it != _allowedMethods.end(); ++it) {std::cout << *it << " "; }; std::cout << "\n";
+		std::cout << printDepth(depth) <<"root: " << _root << "\n";
+		std::cout << printDepth(depth) <<"index: " << (_index.empty() ? "none" : _index) << "\n";
+		std::cout << printDepth(depth) <<"autoindex: " << (_autoIndex ? "on" : "off") << "\n";
+		std::cout << printDepth(depth) <<"client max body size: " << _clientMaxBodySize << "\n";
 		if (!_uploadPath.empty())
-			std::cout << "upload path: " << _uploadPath << "\n";
+			std::cout << printDepth(depth) << "upload path: " << _uploadPath << "\n";
 	}
 	else {
-		std::cout << "redirect code: " << _redirectCode << "\n";
-		std::cout << "redirect target: " << _redirectTarget << "\n";
+		std::cout << printDepth(depth) << "redirect code: " << _redirectCode << "\n";
+		std::cout << printDepth(depth) << "redirect target: " << _redirectTarget << "\n";
+	}
+	if (!_locations.empty()) {
+		for (std::vector<LocationConfig>::iterator it = _locations.begin(); it != _locations.end(); ++it) {
+			it->print(depth + 1);
+		}
 	}
 }

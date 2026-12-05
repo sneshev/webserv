@@ -43,5 +43,5 @@ class LocationConfig : public CommonConfig {
 		const std::string&	getUploadPath() const;
 		bool				canUpload() const;
 
-		void print();
+		void print(size_t depth);
 };

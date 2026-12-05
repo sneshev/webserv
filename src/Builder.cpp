@@ -423,13 +423,11 @@ std::vector<ServerConfig> Builder::run(const std::vector<ParseNode>& nodes) {
 		// maybe check if there are locations?
 		serverConfigs.emplace_back(ServerConfig(commonData, serverData, locations));
 
-		(void)_locations.empty();
+		(void)_locations.clear();
 	}
 
 	return (serverConfigs);
 }
-
-
 
 std::vector<ServerConfig> getServerConfigurations(const char* inFile) {
 	const std::vector<Token> tokens = tokenize(inFile);

@@ -69,8 +69,17 @@ Token ConfigFileParser::expect(std::string s) {
 	throw (ParserError(expectedToken(s, t.line, t.column)));
 }
 
+void ConfigFileParser::getLineAndColumn(std::size_t& line, std::size_t& column) const {
+	Token t = peek();
+	line = t.line;
+	column = t.column;
+}
+
 ParseNode ConfigFileParser::parseBlock(ParseNode& currentBlock) {
 	while (!atEnd() && peek().type != TokenType::RBrace) {
+		std::size_t line, column;
+		getLineAndColumn(line, column);
+		
 		std::string name = expect(TokenType::Word).word;
 		std::vector<std::string> args;
 		args.emplace_back(expect(TokenType::Word).word);
@@ -86,12 +95,12 @@ ParseNode ConfigFileParser::parseBlock(ParseNode& currentBlock) {
 		{
 			case TokenType::Semicolon: { // is a directive
 				advance();
-				currentBlock.directives.emplace_back(Directive(name, args, t.line, t.column));
+				currentBlock.directives.emplace_back(Directive(name, args, line, column));
 				break;
 			}  
 			case TokenType::LBrace: { //is a block
 				advance();
-				ParseNode child(name, args);
+				ParseNode child(name, args, line, column);
 				currentBlock.children.emplace_back(parseBlock(child));
 				break;
 			} 
@@ -110,17 +119,18 @@ ParseNode ConfigFileParser::parseBlock(ParseNode& currentBlock) {
 	throw (ParserError(unexpectedEndOfFile()));
 }
 
-
 std::vector<ParseNode> ConfigFileParser::run() {
 	if (atEnd())
 		throw (ParserError(unexpectedEndOfFile()));
 
 	std::vector<ParseNode> nodes;
 	while (!atEnd()) {
+		std::size_t line, column;
+		getLineAndColumn(line, column);
 		expect("server");
 		expect(TokenType::LBrace);
 
-		ParseNode n("server");
+		ParseNode n("server", line, column);
 		nodes.emplace_back(parseBlock(n));
 	}
 	return (nodes);

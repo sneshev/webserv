@@ -9,7 +9,7 @@
 			"type": "lldb",
 			"request": "launch",
 			"program": "${workspaceRoot}/webserv",
-			"args": [],
+			"args": ["config/nested.conf"],
 			"cwd": "${workspaceRoot}"
 		}
 	]

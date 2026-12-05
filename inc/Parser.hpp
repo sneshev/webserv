@@ -24,11 +24,11 @@ struct ParseNode {
 	std::size_t line;
 	std::size_t column;
 
-	ParseNode(std::string& inName, std::vector<std::string>& inArgs)
-		: name(inName), args(inArgs) {}
+	ParseNode(std::string& inName, std::vector<std::string>& inArgs, std::size_t inLine, std::size_t inColumn)
+		: name(inName), args(inArgs), line(inLine), column(inColumn) {}
 
-	ParseNode(const char* inName)
-		: name(inName) {}
+	ParseNode(const char* inName, std::size_t inLine, std::size_t inColumn)
+		: name(inName), line(inLine), column(inColumn) {}
 };
 
 class ConfigFileParser {
@@ -39,6 +39,7 @@ class ConfigFileParser {
 		std::vector<ParseNode>		_nodes;
 
 		const Token& peek() const;
+		void getLineAndColumn(std::size_t& line, std::size_t& column) const;
 		const Token& advance();
 		bool atEnd() const;
 		Token expect(TokenType type);

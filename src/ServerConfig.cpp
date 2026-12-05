@@ -49,7 +49,7 @@ void ServerConfig::print() {
 	std::cout << "error pages: "; for (std::map<std::uint16_t, std::string>::iterator it = _errorPages.begin(); it != _errorPages.end(); ++it) {std::cout << it->first << " "; }; std::cout << "\n";
 	for (std::vector<LocationConfig>::iterator it = _locations.begin(); it != _locations.end(); ++it) {
 		std::cout << "\n";
-		it->print();
+		it->print(1);
 	}
 	std::cout << std::endl;
 }
