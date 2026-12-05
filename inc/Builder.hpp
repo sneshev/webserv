@@ -20,19 +20,18 @@ enum class DirectiveType {
 };
 
 class Builder {
-	private:
-		CommonConfigData _commonData;
-		ServerConfigData _serverData;	
-	
-		void			addServerDirective(const Directive& dir);
-		LocationConfig	buildLocation(const ParseNode& child, const CommonConfigData& parentData);
+	private:	
+		void			addServerDirective(const Directive& dir, CommonConfigData& commonData, ServerConfigData& serverData) const;
+		LocationConfig	buildLocation(const ParseNode& child, const CommonConfigData& parentData) const;
 
-		void	setRoot(const Directive& dir);
-		void	setIndex(const Directive& dir);
-		void	setAutoIndex(const Directive& dir);
-		void	setClientMaxBodySize(const Directive& dir);
-		void	setEndpoint(const Directive& dir);
-		void	setErrorPage(const Directive& dir);
+		void	setRoot(const Directive& dir, CommonConfigData& commonData) const;
+		void	setIndex(const Directive& dir, CommonConfigData& commonData) const;
+		void	setAutoIndex(const Directive& dir, CommonConfigData& commonData) const;
+		void	setClientMaxBodySize(const Directive& dir, CommonConfigData& commonData) const;
+
+
+		void	setEndpoint(const Directive& dir, ServerConfigData& serverData) const;
+		void	setErrorPage(const Directive& dir, ServerConfigData& serverData) const;
 
 		void	resetServerData();
 

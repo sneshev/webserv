@@ -9,11 +9,11 @@
 struct CommonConfigData {
 		std::string root;
 		std::string index;
-		std::size_t	clientMaxBodySize;
-		bool		autoIndex;
+		std::size_t	clientMaxBodySize = DEFAULT_CLIENT_MAX_BODY_SIZE;
+		bool		autoIndex = 0;
 
-		bool		autoIndexFlag = 0;
-		bool		clientMaxBodySizeFlag = DEFAULT_CLIENT_MAX_BODY_SIZE;
+		bool		autoIndexFlag = false;
+		bool		clientMaxBodySizeFlag = false;
 };
 
 class CommonConfig {

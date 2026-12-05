@@ -42,55 +42,55 @@ static DirectiveType getDirectiveType(const std::string& name) {
 	else 									 return DirectiveType::Unknown;
 }
 
-void Builder::setRoot(const Directive& dir) {
+void Builder::setRoot(const Directive& dir, CommonConfigData& commonData) const {
 	if (dir.args.size() != 1)
 		throw(SemanticError(badArgCount(dir.name, dir.line, dir.column)));
-	else if (!_commonData.root.empty())
+	else if (!commonData.root.empty())
 		throw(SemanticError(duplicateDirective(dir.name, dir.line, dir.column)));
 
 
 	if (/* dir exists */) {
-		_commonData.root = dir.args[0];
+		commonData.root = dir.args[0];
 	} else {
 		throw(SemanticError(badArg(dir.name, dir.line, dir.column)));
 	}
 }
 
-void Builder::setIndex(const Directive& dir) {
+void Builder::setIndex(const Directive& dir, CommonConfigData& commonData) const {
 	if (dir.args.size() != 1)
 		throw(SemanticError(badArgCount(dir.name, dir.line, dir.column)));
-	else if (!_commonData.index.empty())
+	else if (!commonData.index.empty())
 		throw(SemanticError(duplicateDirective(dir.name, dir.line, dir.column)));
 
 
 	if ( /* page exists*/ ) {
-		_commonData.index = dir.args[0];
+		commonData.index = dir.args[0];
 	} else {
 		throw(SemanticError(badArg(dir.name, dir.line, dir.column)));
 	}
 }
 
-void Builder::setAutoIndex(const Directive& dir) {
+void Builder::setAutoIndex(const Directive& dir, CommonConfigData& commonData) const {
 	if (dir.args.size() != 1)
 		throw(SemanticError(badArgCount(dir.name, dir.line, dir.column)));
-	else if (_commonData.autoIndexFlag == true)
+	else if (commonData.autoIndexFlag == true)
 		throw(SemanticError(duplicateDirective(dir.name, dir.line, dir.column)));
 
-	_commonData.autoIndexFlag = true;
 
 	if (dir.args[0] == "on") {
-		_commonData.autoIndex = true;
+		commonData.autoIndex = true;
 	} else if (dir.args[0] == "off") {
-		_commonData.autoIndex = false;
+		commonData.autoIndex = false;
 	} else  {
 		throw (SemanticError(badArg(dir.name, dir.line, dir.column)));
 	}
+	commonData.autoIndexFlag = true;
 }
 
-void Builder::setClientMaxBodySize(const Directive& dir) {
+void Builder::setClientMaxBodySize(const Directive& dir, CommonConfigData& commonData) const {
 	if (dir.args.size() != 1)
 		throw(SemanticError(badArgCount(dir.name, dir.line, dir.column)));
-	else if (_commonData.clientMaxBodySizeFlag == true)
+	else if (commonData.clientMaxBodySizeFlag == true)
 		throw(SemanticError(duplicateDirective(dir.name, dir.line, dir.column)));
 
 	std::string_view arg = dir.args[0];
@@ -126,11 +126,11 @@ void Builder::setClientMaxBodySize(const Directive& dir) {
 		throw (SemanticError(badArg(dir.name, dir.line, dir.column)));
 	else if (value > std::numeric_limits<std::size_t>::max() / multiplier)
 		throw (SemanticError(badArg(dir.name, dir.line, dir.column)));
-	_commonData.clientMaxBodySizeFlag = true;
-	_commonData.clientMaxBodySize = value * multiplier;
+	commonData.clientMaxBodySizeFlag = true;
+	commonData.clientMaxBodySize = value * multiplier;
 }
 
-void Builder::setEndpoint(const Directive& dir) {
+void Builder::setEndpoint(const Directive& dir, ServerConfigData& serverData) {
 	if (dir.args.size() != 1)
 		throw(SemanticError(badArgCount(dir.name, dir.line, dir.column)));
 
@@ -138,16 +138,16 @@ void Builder::setEndpoint(const Directive& dir) {
 	// ...
 	// ...
 
-	for (const ListenEndpoint& ep : _serverData.endpoints) {
+	for (const ListenEndpoint& ep : serverData.endpoints) {
 		if (/*TO DO*/) {
 			throw (SemanticError(duplicateEndpoint(dir.args[0], dir.line, dir.column)));
 		}
 	}
-	_serverData.endpoints.emplace_back(ep);
+	serverData.endpoints.emplace_back(ep);
 	
 }
 
-void Builder::setErrorPage(const Directive& dir) {
+void Builder::setErrorPage(const Directive& dir, ServerConfigData& serverData) {
 
 
 	// ...
@@ -161,34 +161,34 @@ void Builder::setErrorPage(const Directive& dir) {
 }
 
 
-void Builder::addServerDirective(const Directive& dir) {
+void Builder::addServerDirective(const Directive& dir, CommonConfigData& commonData, ServerConfigData& serverData) const {
 	switch (getDirectiveType(dir.name))
 	{
 		case DirectiveType::Root: {
-			setRoot(dir);
+			setRoot(dir, commonData);
 			break;
 		}
 	
 		case DirectiveType::Index: {
-			setIndex(dir);
+			setIndex(dir, commonData);
 			break;
 		}
 
 		case DirectiveType::AutoIndex: {
-			setAutoIndex(dir);
+			setAutoIndex(dir, commonData);
 			break;
 		}
 		case DirectiveType::ClientMaxBodySize: {
-			setClientMaxBodySize(dir);
+			setClientMaxBodySize(dir, commonData);
 			break;
 		}
 		case DirectiveType::ErrorPage: {
-			setErrorPage(dir);
+			setErrorPage(dir, serverData);
 			break;
 		}
 
 		case DirectiveType::Listen: {
-			setEndpoint(dir);
+			setEndpoint(dir, serverData);
 			break;
 		}
 		default: {
@@ -207,35 +207,23 @@ LocationConfig	buildLocation(const ParseNode& node, const CommonConfigData& pare
 	return (LocationConfig(commonData, locationData));
 }
 
-
-
-void Builder::resetServerData() {
-	_serverData.endpoints.clear();
-	_serverData.errorPages.clear();
-	_serverData.locations.clear();
-	_commonData.root.clear();
-	_commonData.index.clear();
-	_commonData.autoIndex = 0;
-	_commonData.autoIndexFlag = 0;
-	_commonData.clientMaxBodySizeFlag = 0;
-	_commonData.clientMaxBodySizeFlag = DEFAULT_CLIENT_MAX_BODY_SIZE;
-}
-
 std::vector<ServerConfig> Builder::run(const std::vector<ParseNode>& nodes) {
-	std::vector<ServerConfig> serverConfigs;
+	std::vector<ServerConfig>	serverConfigs;
 
-	for (const ParseNode& node : nodes) {			
+	for (const ParseNode& node : nodes) {
+		CommonConfigData commonData;
+		ServerConfigData serverData;
+				
 		for (const Directive& dir : node.directives) {
-			addServerDirective(dir);
+			addServerDirective(dir, commonData, serverData);
 		}
 
 		std::vector<LocationConfig> locations;
 		for (const ParseNode& child : node.children) {
-			locations.emplace_back(buildLocation(child, _commonData));
+			locations.emplace_back(buildLocation(child, commonData));
 		}
 
-		serverConfigs.emplace_back(ServerConfig(_commonData, _serverData, locations));
-		resetServerData();
+		serverConfigs.emplace_back(ServerConfig(commonData, serverData, locations));
 	}
 
 	return (serverConfigs);
