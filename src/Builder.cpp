@@ -169,12 +169,11 @@ void Builder::setIndex(const Directive& dir, CommonConfigData& commonData) const
 	commonData.indexFlag = true;
 }
 
-void Builder::setUploadPath(const Directive& dir, const CommonConfigData& commonData, LocationConfigData& locationData) const {
+void Builder::setUploadPath(const Directive& dir, LocationConfigData& locationData) const {
 	if (dir.args.size() != 1)
 		throw (SemanticError(badArgCount(dir.name, dir.line, dir.column)));
 	else if (locationData.uploadPathFlag)
 		throw (SemanticError(duplicateDirective(dir.name, dir.line, dir.column)));
-	(void)commonData;
 	std::string arg = dir.args[0];
 	std::filesystem::path path;
 	try {
@@ -418,7 +417,7 @@ void Builder::addLocationSecondaryDirectives(ParseNode& node, CommonConfigData& 
 			}
 
 			case DirectiveType::UploadPath: {
-				setUploadPath(*it, commonData, locationData);
+				setUploadPath(*it, locationData);
 				it = node.directives.erase(it);
 				break;
 			}
