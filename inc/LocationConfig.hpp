@@ -15,9 +15,10 @@ struct LocationConfigData {
 	std::string				path;
 	std::filesystem::path	uploadPath;
 	std::uint16_t			redirectCode;
-	std::string				redirectTarget; // LocationConfig&			redirectTarget;
+	std::string				redirectTarget;
 
 	bool allowedMethodsFlag = false;
+	bool uploadPathFlag = false;
 };
 
 

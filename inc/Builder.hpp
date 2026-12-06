@@ -45,7 +45,7 @@ class Builder {
 
 		void setAllowedMethods(const Directive& dir, LocationConfigData& locationData) const;
 		void setPath(const ParseNode& node, LocationConfigData& locationData);
-		void setUploadPath(const Directive& dir, LocationConfigData& locationData) const;
+		void setUploadPath(const Directive& dir, const CommonConfigData& commonData, LocationConfigData& locationData) const;
 		void setRedirect(const Directive& dir, const CommonConfigData& commonData, LocationConfigData& locationData) const;
 
 

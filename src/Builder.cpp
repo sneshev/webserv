@@ -169,6 +169,24 @@ void Builder::setIndex(const Directive& dir, CommonConfigData& commonData) const
 	commonData.indexFlag = true;
 }
 
+void Builder::setUploadPath(const Directive& dir, const CommonConfigData& commonData, LocationConfigData& locationData) const {
+	if (dir.args.size() != 1)
+		throw (SemanticError(badArgCount(dir.name, dir.line, dir.column)));
+	else if (locationData.uploadPathFlag)
+		throw (SemanticError(duplicateDirective(dir.name, dir.line, dir.column)));
+	(void)commonData;
+	std::string arg = dir.args[0];
+	std::filesystem::path path;
+	try {
+		path = getAbsolutePath(arg, PROJECT_DIR);
+	} catch(const std::exception& e) {
+		throw(SemanticError(badArg(dir.name, dir.line, dir.column)));
+	}
+
+	locationData.uploadPath = path;
+	locationData.uploadPathFlag = true;
+}
+
 bool Builder::isDuplicateLocation(const std::string_view inLocation) const{
 	for (std::string_view location : _locations) {
 		if (location == inLocation)
@@ -310,13 +328,6 @@ void Builder::setAllowedMethods(const Directive& dir, LocationConfigData& locati
 	locationData.allowedMethodsFlag = true;
 }
 
-
-
-void Builder::setUploadPath(const Directive& dir, LocationConfigData& locationData) const {
-	(void)dir;
-	(void)locationData;
-}
-
 static bool isValidUint16t(std::string_view s, std::uint16_t& inUint) {
 	unsigned int v = 0;
 	std::from_chars_result res = std::from_chars(s.data(), s.data() + s.size(), v);
@@ -407,7 +418,7 @@ void Builder::addLocationSecondaryDirectives(ParseNode& node, CommonConfigData& 
 			}
 
 			case DirectiveType::UploadPath: {
-				setUploadPath(*it, locationData);
+				setUploadPath(*it, commonData, locationData);
 				it = node.directives.erase(it);
 				break;
 			}
@@ -440,6 +451,7 @@ static void resetLocationDirectiveFlags(CommonConfigData& commonData, LocationCo
 	commonData.autoIndexFlag = false;
 	commonData.clientMaxBodySizeFlag = false;
 	locationData.allowedMethodsFlag = false;
+	locationData.uploadPathFlag = false;
 }
 
 LocationConfig	Builder::buildLocation(ParseNode& node, CommonConfigData commonData, LocationConfigData locationData) {
