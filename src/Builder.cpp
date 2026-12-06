@@ -38,6 +38,14 @@ static std::string badArg(std::string name, std::size_t line, std::size_t column
 	return ("Bad argument(s) for directive \"" + name + "\": ln " + std::to_string(line) + ", col " + std::to_string(column));
 }
 
+static std::string incompatibleDirective(std::string name, std::size_t line, std::size_t column) {
+	return ("Directive \"" + name + "\" incompatible with other directives: ln " + std::to_string(line) + ", col " + std::to_string(column));
+}
+
+static std::string locationNotAllowedInRedirect(std::size_t line, std::size_t column) {
+	return ("Location block is not allowed inside a redirect location: ln " + std::to_string(line) + ", col " + std::to_string(column));
+}
+
 static std::string badArgLocation(std::string name, std::size_t line, std::size_t column) {
 	return ("Bad argument(s) for location \"" + name + "\": ln " + std::to_string(line) + ", col " + std::to_string(column));
 }
@@ -309,9 +317,50 @@ void Builder::setUploadPath(const Directive& dir, LocationConfigData& locationDa
 	(void)locationData;
 }
 
-void Builder::setRedirect(const Directive& dir, LocationConfigData& locationData) const {
-	(void)dir;
-	(void)locationData;
+static bool isValidUint16t(std::string_view s, std::uint16_t& inUint) {
+	unsigned int v = 0;
+	std::from_chars_result res = std::from_chars(s.data(), s.data() + s.size(), v);
+	if (res.ec != std::errc{} || res.ptr != s.data() + s.size() || v > std::numeric_limits<uint16_t>::max()) {
+		return false;
+	}
+	inUint = static_cast<uint16_t>(v);
+	return (true);
+}
+
+static bool stringStartsWith(std::string_view s1, std::string_view s2) {
+	return (s1.size() >= s2.size() && s1.substr(0, s2.size()) == s2);
+}
+
+static bool isValidRedirectTarget(std::string_view sv) {
+	if (stringStartsWith(sv, "/"))
+		return (true);
+	else if ((stringStartsWith(sv, "http://") && sv.size() >= 8)) {
+		if (std::isalnum(static_cast<unsigned char>(sv[7])) || sv[7] == '[')
+			return (true);
+	}
+	else if (stringStartsWith(sv, "https://") && sv.size() >= 9) {
+		if (std::isalnum(static_cast<unsigned char>(sv[8])) || sv[8] == '[')
+			return (true);
+	}
+	return (false);
+}
+
+void Builder::setRedirect(const Directive& dir, const CommonConfigData& commonData, LocationConfigData& locationData) const {
+	if (dir.args.size() != 2) 
+		throw (SemanticError(badArgCount(dir.name, dir.line, dir.column)));
+	else if (commonData.autoIndexFlag || commonData.clientMaxBodySizeFlag
+	|| commonData.indexFlag || commonData.rootFlag
+	|| locationData.allowedMethodsFlag || !locationData.uploadPath.empty()) {
+		throw(SemanticError(incompatibleDirective(dir.name, dir.line, dir.column)));
+	}
+	std::uint16_t code;
+	if (!isValidUint16t(dir.args[0], code))
+		throw(SemanticError(badArg(dir.name, dir.line, dir.column)));
+	else if (!isValidRedirectTarget(dir.args[1]))
+		throw(SemanticError(badArg(dir.name, dir.line, dir.column)));
+
+	locationData.redirectCode = code;
+	locationData.redirectTarget = dir.args[1];
 }
 
 void Builder::addLocationPrimaryDirectives(ParseNode& node, CommonConfigData& commonData, LocationConfigData& locationData) const {
@@ -341,8 +390,24 @@ void Builder::addLocationPrimaryDirectives(ParseNode& node, CommonConfigData& co
 				break;
 			}
 
-			case DirectiveType::Return: {
-				setRedirect(*it, locationData);
+			default: {
+				++it;
+			}
+		}
+	}
+}
+
+void Builder::addLocationSecondaryDirectives(ParseNode& node, CommonConfigData& commonData, LocationConfigData& locationData) const {
+	for (std::vector<Directive>::iterator it = node.directives.begin(); it != node.directives.end(); ) { 
+		switch (getDirectiveType(it->name)) {
+			case DirectiveType::Index: {
+				setIndex(*it, commonData);
+				it = node.directives.erase(it);
+				break;
+			}
+
+			case DirectiveType::UploadPath: {
+				setUploadPath(*it, locationData);
 				it = node.directives.erase(it);
 				break;
 			}
@@ -354,17 +419,11 @@ void Builder::addLocationPrimaryDirectives(ParseNode& node, CommonConfigData& co
 	}
 }
 
-void Builder::addLocationSecondaryDirectives(const ParseNode& node, CommonConfigData& commonData, LocationConfigData& locationData) const {
-	for (const Directive& dir : node.directives)
-		switch (getDirectiveType(dir.name))
-		{
-			case DirectiveType::Index: {
-				setIndex(dir, commonData);
-				break;
-			}
-
-			case DirectiveType::UploadPath: {
-				setUploadPath(dir, locationData);
+void Builder::addLocationTertiaryDirectives(const ParseNode& node, CommonConfigData& commonData, LocationConfigData& locationData) const {
+	for (const Directive& dir : node.directives) {
+		switch (getDirectiveType(dir.name)) {
+			case DirectiveType::Return:{
+				setRedirect(dir, commonData, locationData);
 				break;
 			}
 
@@ -372,8 +431,9 @@ void Builder::addLocationSecondaryDirectives(const ParseNode& node, CommonConfig
 				throw (SemanticError(unknownDirective(dir.name, dir.line, dir.column)));
 			}
 		}
-}
+	}
 
+}
 static void resetLocationDirectiveFlags(CommonConfigData& commonData, LocationConfigData& locationData) {
 	commonData.rootFlag = false;
 	commonData.indexFlag = false;
@@ -383,11 +443,15 @@ static void resetLocationDirectiveFlags(CommonConfigData& commonData, LocationCo
 }
 
 LocationConfig	Builder::buildLocation(ParseNode& node, CommonConfigData commonData, LocationConfigData locationData) {
+	if (!locationData.redirectTarget.empty())
+		throw(SemanticError(locationNotAllowedInRedirect(node.line, node.column)));
+
 	resetLocationDirectiveFlags(commonData, locationData);
 	setPath(node, locationData);
 
 	addLocationPrimaryDirectives(node, commonData, locationData);
 	addLocationSecondaryDirectives(node, commonData, locationData);
+	addLocationTertiaryDirectives(node, commonData, locationData);
 
 	std::vector<LocationConfig> children;
 	for (ParseNode& child : node.children) {

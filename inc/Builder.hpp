@@ -27,7 +27,8 @@ class Builder {
 		LocationConfig	buildLocation(ParseNode& node, CommonConfigData commonData, LocationConfigData locationData);
 		
 		void	addLocationPrimaryDirectives(ParseNode& node, CommonConfigData& commonData, LocationConfigData& locationData) const;
-		void	addLocationSecondaryDirectives(const ParseNode& node, CommonConfigData& commonData, LocationConfigData& locationData) const;
+		void	addLocationSecondaryDirectives(ParseNode& node, CommonConfigData& commonData, LocationConfigData& locationData) const;
+		void	addLocationTertiaryDirectives(const ParseNode& node, CommonConfigData& commonData, LocationConfigData& locationData) const;
 
 		void	addServerPrimaryDirectives(ParseNode& node, CommonConfigData& commonData, ServerConfigData& serverData) const;
 		void	addServerSecondaryDirectives(const ParseNode& node, CommonConfigData& commonData, ServerConfigData& serverData) const;
@@ -45,7 +46,7 @@ class Builder {
 		void setAllowedMethods(const Directive& dir, LocationConfigData& locationData) const;
 		void setPath(const ParseNode& node, LocationConfigData& locationData);
 		void setUploadPath(const Directive& dir, LocationConfigData& locationData) const;
-		void setRedirect(const Directive& dir, LocationConfigData& locationData) const;
+		void setRedirect(const Directive& dir, const CommonConfigData& commonData, LocationConfigData& locationData) const;
 
 
 		std::string makePath(const Directive& dir) const;
