@@ -85,23 +85,22 @@ static bool isValidPath(std::string_view path){
 	return (true);
 }
 
-static std::string getAbsolutePath(std::string inPath, const std::string defaultPath) {
-	std::filesystem::path path;
+static std::string getAbsolutePath(std::string inPath, const std::filesystem::path defaultPath) {
+	std::filesystem::path leadingPath;
 	if (inPath[0] == '.') {
-		path = std::filesystem::current_path();
+		leadingPath = std::filesystem::current_path();
 		inPath.erase(0,1);
 		if (inPath.empty())
-			return (path);
+			return (leadingPath);
 	} else {
-		path = defaultPath;
+		leadingPath = defaultPath;
 	}
 
 	if (!isValidPath(inPath))
 		throw (std::exception());
 
 	inPath.erase(0,1);
-	path /= inPath;
-	return (path);
+	return (leadingPath / inPath);
 }
 
 void Builder::setRoot(const Directive& dir, CommonConfigData& commonData) const {
@@ -111,9 +110,8 @@ void Builder::setRoot(const Directive& dir, CommonConfigData& commonData) const 
 		throw(SemanticError(duplicateDirective(dir.name, dir.line, dir.column)));
 
 	std::filesystem::path path;
-	std::string defaultPath = commonData.root.empty() ? std::string(PROJECT_DIR) : commonData.root;
 	try {
-		path = getAbsolutePath(dir.args[0], defaultPath);
+		path = getAbsolutePath(dir.args[0], PROJECT_DIR);
 	} catch (const std::exception& e) {
 		throw(SemanticError(badArg(dir.name, dir.line, dir.column)));
 	};
@@ -125,28 +123,41 @@ void Builder::setRoot(const Directive& dir, CommonConfigData& commonData) const 
 	commonData.rootFlag = true;
 }
 
+std::string Builder::makePath(const Directive& dir) const{
+	std::string arg = dir.args[0];
+
+	if (arg.empty())
+		return (arg);
+	else if (arg[0] == '/')
+		return (arg);
+	else if (arg.size() >= 2) {
+		if (arg[0] == '.' && arg[1] == '/')
+			return (arg);
+		else if (arg[0] == '/' && arg[1] == '.')
+			throw(SemanticError(badArg(dir.name, dir.line, dir.column)));
+	} 
+
+	return ("/" + arg);
+}
+
 void Builder::setIndex(const Directive& dir, CommonConfigData& commonData) const {
 	if (dir.args.size() != 1)
 		throw(SemanticError(badArgCount(dir.name, dir.line, dir.column)));
 	else if (commonData.indexFlag)
 		throw(SemanticError(duplicateDirective(dir.name, dir.line, dir.column)));
 
-	// std::string arg = dir.args[0];
-	// if (arg[0] != '/' || arg.size() < 2 || !(arg[0] == '.' && arg[1] == '/')) 
-	// 	arg.insert(arg.begin(), '/');
-
-	// std::filesystem::path indexPath;
-	// std::string defaultPath = commonData.index.empty() ? std::string(PROJECT_DIR) : commonData.index;
-	// try {
-	// 	indexPath = getAbsolutePath(arg, defaultPath);
-	// } catch (const std::exception& e) {
-	// 	throw(SemanticError(badArg(dir.name, dir.line, dir.column)));
-	// };
-	// std::cout << "HERE IS THE PATH OF INDEX: " << indexPath << std::endl;
-	// if (!std::filesystem::is_regular_file(indexPath)) {
-	// 	throw(SemanticError(badArg(dir.name, dir.line, dir.column)));
-	// }
-	commonData.index = dir.args[0];
+	
+	std::string arg = makePath(dir);
+	std::filesystem::path indexPath;
+	try {
+		indexPath = getAbsolutePath(arg, commonData.root);
+	} catch (const std::exception& e) {
+		throw(SemanticError(badArg(dir.name, dir.line, dir.column)));
+	};
+	if (!std::filesystem::is_regular_file(indexPath)) {
+		throw(SemanticError(badArg(dir.name, dir.line, dir.column)));
+	}
+	commonData.index = indexPath;
 	commonData.indexFlag = true;
 }
 
@@ -266,42 +277,6 @@ void Builder::setErrorPage(const Directive& dir, ServerConfigData& serverData) c
 }
 
 
-void Builder::addServerDirective(const Directive& dir, CommonConfigData& commonData, ServerConfigData& serverData) const {
-	switch (getDirectiveType(dir.name))
-	{
-		case DirectiveType::Root: {
-			setRoot(dir, commonData);
-			break;
-		}
-	
-		case DirectiveType::Index: {
-			setIndex(dir, commonData);
-			break;
-		}
-
-		case DirectiveType::AutoIndex: {
-			setAutoIndex(dir, commonData);
-			break;
-		}
-		case DirectiveType::ClientMaxBodySize: {
-			setClientMaxBodySize(dir, commonData);
-			break;
-		}
-		case DirectiveType::ErrorPage: {
-			setErrorPage(dir, serverData);
-			break;
-		}
-
-		case DirectiveType::Listen: {
-			setEndpoint(dir, serverData);
-			break;
-		}
-		default: {
-			throw (SemanticError(unknownDirective(dir.name, dir.line, dir.column)));
-		}
-	}
-}
-
 void Builder::setAllowedMethods(const Directive& dir, LocationConfigData& locationData) const {
 	if (dir.args.size() > 3)
 		throw (SemanticError(badArgCount(dir.name, dir.line, dir.column)));
@@ -405,17 +380,72 @@ LocationConfig	Builder::buildLocation(const ParseNode& node, CommonConfigData co
 	return (LocationConfig(commonData, locationData, children));
 }
 
-std::vector<ServerConfig> Builder::run(const std::vector<ParseNode>& nodes) {
+void Builder::addServerPrimaryDirectives(ParseNode& node, CommonConfigData& commonData, ServerConfigData& serverData) const {
+	for (std::vector<Directive>::iterator it = node.directives.begin(); it != node.directives.end(); ) {
+		switch (getDirectiveType(it->name))
+		{
+			case DirectiveType::Root: {
+				setRoot(*it, commonData);
+				it = node.directives.erase(it);
+				break;
+			}
+
+			case DirectiveType::AutoIndex: {
+				setAutoIndex(*it, commonData);
+				it = node.directives.erase(it);
+				break;
+			}
+
+			case DirectiveType::ClientMaxBodySize: {
+				setClientMaxBodySize(*it, commonData);
+				it = node.directives.erase(it);
+				break;
+			}
+
+			case DirectiveType::Listen: {
+				setEndpoint(*it, serverData);
+				it = node.directives.erase(it);
+				break;
+			}
+
+			default: {
+				++it;
+				break;
+			}
+		}
+	}
+}
+
+void Builder::addServerSecondaryDirectives(ParseNode& node, CommonConfigData& commonData, ServerConfigData& serverData) const {
+	for (const Directive& dir : node.directives) {
+		switch (getDirectiveType(dir.name))
+		{
+			case DirectiveType::Index: {
+				setIndex(dir, commonData);
+				break;
+			}
+
+			case DirectiveType::ErrorPage: {
+				setErrorPage(dir, serverData);
+				break;
+			}
+
+			default: {
+				throw (SemanticError(unknownDirective(dir.name, dir.line, dir.column)));
+			}
+		}
+	}
+}
+std::vector<ServerConfig> Builder::run(std::vector<ParseNode>& nodes) {
 	std::vector<ServerConfig>	serverConfigs;
 
-	for (const ParseNode& node : nodes) {
+	for (ParseNode& node : nodes) {
 		CommonConfigData commonData;
 		ServerConfigData serverData;
-				
-		for (const Directive& dir : node.directives) {
-			addServerDirective(dir, commonData, serverData);
-		}
-		// check if mandatory fields (directives) are filled
+
+		addServerPrimaryDirectives(node, commonData, serverData);
+		addServerSecondaryDirectives(node, commonData, serverData);
+
 		std::vector<LocationConfig> locations;
 		for (const ParseNode& child : node.children) {
 			locations.emplace_back(buildLocation(child, commonData, LocationConfigData()));
@@ -431,7 +461,7 @@ std::vector<ServerConfig> Builder::run(const std::vector<ParseNode>& nodes) {
 
 std::vector<ServerConfig> getServerConfigurations(const char* inFile) {
 	const std::vector<Token> tokens = tokenize(inFile);
-	const std::vector<ParseNode>& serverNodes = parse(tokens);
+	std::vector<ParseNode> serverNodes = parse(tokens);
 	return (Builder().run(serverNodes));
 }
 

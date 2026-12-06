@@ -25,9 +25,13 @@ class Builder {
 
 
 		LocationConfig	buildLocation(const ParseNode& node, CommonConfigData commonData, LocationConfigData locationData);
-		void			addServerDirective(const Directive& dir, CommonConfigData& commonData, ServerConfigData& serverData) const;
 		void			addLocationDirective(const Directive& dir, CommonConfigData& commonData, LocationConfigData& locationData) const;
 
+		void			addServerPrimaryDirectives(ParseNode& node, CommonConfigData& commonData, ServerConfigData& serverData) const;
+		void			addServerSecondaryDirectives(ParseNode& node, CommonConfigData& commonData, ServerConfigData& serverData) const;
+		
+		
+		
 		void	setRoot(const Directive& dir, CommonConfigData& commonData) const;
 		void	setIndex(const Directive& dir, CommonConfigData& commonData) const;
 		void	setAutoIndex(const Directive& dir, CommonConfigData& commonData) const;
@@ -43,11 +47,14 @@ class Builder {
 		void setUploadPath(const Directive& dir, LocationConfigData& locationData) const;
 		void setRedirect(const Directive& dir, LocationConfigData& locationData) const;
 
+
+		std::string makePath(const Directive& dir) const;
+
 		void	resetServerData();
-		bool	isDuplicateLocation(const std::string_view path) const ;
+		bool	isDuplicateLocation(const std::string_view path) const;
 
 	public:
-		std::vector<ServerConfig> run(const std::vector<ParseNode>& nodes);
+		std::vector<ServerConfig> run(std::vector<ParseNode>& nodes);
 		
 		class SemanticError : public std::runtime_error {
 			public:

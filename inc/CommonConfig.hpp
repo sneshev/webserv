@@ -5,42 +5,35 @@
 #include <cstdint>
 #include <string>
 #include <set>
+#include <filesystem>
 
 struct CommonConfigData {
-		std::string root;
-		std::string index;
+		std::filesystem::path root;
+		std::filesystem::path index;
 		std::size_t	clientMaxBodySize = DEFAULT_CLIENT_MAX_BODY_SIZE;
-		bool		autoIndex = 0;
+		bool		autoIndex = false;
 
 		bool		rootFlag = false;
 		bool		indexFlag = false;
 		bool		autoIndexFlag = false;
 		bool		clientMaxBodySizeFlag = false;
+
+		CommonConfigData() : root(std::filesystem::path(PROJECT_DIR) / "www") { }
 };
 
 class CommonConfig {
 	protected:
-		std::string _root;
-		std::string _index;
+		std::filesystem::path _root;
+		std::filesystem::path _index;
 		std::size_t	_clientMaxBodySize;
 
 		bool	_autoIndex;
 
 	public:
 		CommonConfig(const CommonConfigData& inData);
-		// CommonConfig();
-		// CommonConfig(const CommonConfig& other);
-		// CommonConfig& operator=(const CommonConfig& other);
-		// ~CommonConfig();
 
-
-		const std::string&	getRoot() const;
-		const std::string&	getIndex() const;
-		bool				getAutoIndex() const;
-		std::size_t			getClientMaxBodySize() const;
-
-		void	setRoot(const std::string& root);
-		void	setIndex(const std::string& index);
-		void	setClientMaxBodySize(std::size_t size);
-		void	setAutoIndex(bool autoIndex);
+		const std::filesystem::path&	getRoot() const;
+		const std::filesystem::path&	getIndex() const;
+		bool							getAutoIndex() const;
+		std::size_t						getClientMaxBodySize() const;
 };

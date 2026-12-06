@@ -32,15 +32,15 @@ std::uint16_t LocationConfig::getRedirectCode() const {
 	return (_redirectCode);
 }
 
-const std::string& LocationConfig::getRedirectTarget() const {
-	return (_redirectTarget);	
-}
+// const std::string& LocationConfig::getRedirectTarget() const {
+// 	return (_redirectTarget);	
+// }
 
 bool LocationConfig::canUpload() const {
 	return (isMethodAllowed("POST") && !_uploadPath.empty());
 }
 
-const std::string& LocationConfig::getUploadPath() const {
+const std::filesystem::path& LocationConfig::getUploadPath() const {
 	return (_uploadPath);
 }
 

@@ -7,13 +7,15 @@
 #include <string>
 #include <vector>
 #include <set>
+#include <filesystem>
+
 
 struct LocationConfigData {
 	std::set<std::string>	allowedMethods;
 	std::string				path;
-	std::string				uploadPath;
+	std::filesystem::path	uploadPath;
 	std::uint16_t			redirectCode;
-	std::string				redirectTarget;
+	std::string				redirectTarget; // LocationConfig&			redirectTarget;
 
 	bool allowedMethodsFlag = false;
 };
@@ -24,10 +26,10 @@ class LocationConfig : public CommonConfig {
 		std::set<std::string> _allowedMethods;
 		std::string	_path;
 
-		std::string	_uploadPath;
+		std::filesystem::path	_uploadPath;
 
 		std::uint16_t	_redirectCode;
-		std::string		_redirectTarget;
+		std::string		_redirectTarget; // LocationConfig&		_redirectTarget;
 
 		std::vector<LocationConfig>	_locations;		
 	public:
@@ -39,8 +41,8 @@ class LocationConfig : public CommonConfig {
 		const std::string&	getPath() const;
 		bool				hasRedirectCode() const;
 		std::uint16_t		getRedirectCode() const;
-		const std::string&	getRedirectTarget() const;
-		const std::string&	getUploadPath() const;
+		// const std::string&	getRedirectTarget() const;
+		const std::filesystem::path&	getUploadPath() const;
 		bool				canUpload() const;
 
 		void print(size_t depth);
