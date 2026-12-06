@@ -18,7 +18,7 @@ struct CommonConfigData {
 		bool		autoIndexFlag = false;
 		bool		clientMaxBodySizeFlag = false;
 
-		CommonConfigData() : root(std::filesystem::path(PROJECT_DIR) / "www") { }
+		CommonConfigData() : root(std::filesystem::path(PROJECT_DIR) / DEFAULT_ROOT) { }
 };
 
 class CommonConfig {
@@ -37,3 +37,4 @@ class CommonConfig {
 		bool							getAutoIndex() const;
 		std::size_t						getClientMaxBodySize() const;
 };
+
