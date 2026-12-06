@@ -24,13 +24,13 @@ class Builder {
 		std::vector<std::string> _locations;
 
 
-		LocationConfig	buildLocation(const ParseNode& node, CommonConfigData commonData, LocationConfigData locationData);
-		void			addLocationDirective(const Directive& dir, CommonConfigData& commonData, LocationConfigData& locationData) const;
+		LocationConfig	buildLocation(ParseNode& node, CommonConfigData commonData, LocationConfigData locationData);
+		
+		void	addLocationPrimaryDirectives(ParseNode& node, CommonConfigData& commonData, LocationConfigData& locationData) const;
+		void	addLocationSecondaryDirectives(const ParseNode& node, CommonConfigData& commonData, LocationConfigData& locationData) const;
 
-		void			addServerPrimaryDirectives(ParseNode& node, CommonConfigData& commonData, ServerConfigData& serverData) const;
-		void			addServerSecondaryDirectives(ParseNode& node, CommonConfigData& commonData, ServerConfigData& serverData) const;
-		
-		
+		void	addServerPrimaryDirectives(ParseNode& node, CommonConfigData& commonData, ServerConfigData& serverData) const;
+		void	addServerSecondaryDirectives(const ParseNode& node, CommonConfigData& commonData, ServerConfigData& serverData) const;
 		
 		void	setRoot(const Directive& dir, CommonConfigData& commonData) const;
 		void	setIndex(const Directive& dir, CommonConfigData& commonData) const;

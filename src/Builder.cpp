@@ -283,6 +283,7 @@ void Builder::setAllowedMethods(const Directive& dir, LocationConfigData& locati
 	else if (locationData.allowedMethodsFlag)
 		throw (SemanticError(duplicateDirective(dir.name, dir.line, dir.column)));
 	
+	locationData.allowedMethods.clear();
 	for (const std::string& arg : dir.args) {
 		bool isValidArg = false;
 
@@ -313,67 +314,83 @@ void Builder::setRedirect(const Directive& dir, LocationConfigData& locationData
 	(void)locationData;
 }
 
-void Builder::addLocationDirective(const Directive& dir, CommonConfigData& commonData, LocationConfigData& locationData) const {
-	switch (getDirectiveType(dir.name))
-	{
-		case DirectiveType::Root: {
-			setRoot(dir, commonData);
-			break;
-		}
-	
-		case DirectiveType::Index: {
-			setIndex(dir, commonData);
-			break;
-		}
+void Builder::addLocationPrimaryDirectives(ParseNode& node, CommonConfigData& commonData, LocationConfigData& locationData) const {
+	for (std::vector<Directive>::iterator it = node.directives.begin(); it != node.directives.end(); ) { 
+		switch (getDirectiveType(it->name)) {
+			case DirectiveType::Root: {
+				setRoot(*it, commonData);
+				it = node.directives.erase(it);
+				break;
+			}
 
-		case DirectiveType::AutoIndex: {
-			setAutoIndex(dir, commonData);
-			break;
-		}
+			case DirectiveType::AutoIndex: {
+				setAutoIndex(*it, commonData);
+				it = node.directives.erase(it);
+				break;
+			}
 
-		case DirectiveType::ClientMaxBodySize: {
-			setClientMaxBodySize(dir, commonData);
-			break;
-		}
+			case DirectiveType::ClientMaxBodySize: {
+				setClientMaxBodySize(*it, commonData);
+				it = node.directives.erase(it);
+				break;
+			}
 
-		case DirectiveType::AllowedMethods: {
-			setAllowedMethods(dir, locationData);
-			break;
-		}
+			case DirectiveType::AllowedMethods: {
+				setAllowedMethods(*it, locationData);
+				it = node.directives.erase(it);
+				break;
+			}
 
-		case DirectiveType::UploadPath: {
-			setUploadPath(dir, locationData);
-			break;
-		}
+			case DirectiveType::Return: {
+				setRedirect(*it, locationData);
+				it = node.directives.erase(it);
+				break;
+			}
 
-		case DirectiveType::Return: {
-			setRedirect(dir, locationData);
-			break;
-		}
-
-		default: {
-			throw (SemanticError(unknownDirective(dir.name, dir.line, dir.column)));
+			default: {
+				++it;
+			}
 		}
 	}
 }
 
-static void resetLocationDirectiveFlags(CommonConfigData& commonData, LocationConfigData locationData) {
+void Builder::addLocationSecondaryDirectives(const ParseNode& node, CommonConfigData& commonData, LocationConfigData& locationData) const {
+	for (const Directive& dir : node.directives)
+		switch (getDirectiveType(dir.name))
+		{
+			case DirectiveType::Index: {
+				setIndex(dir, commonData);
+				break;
+			}
+
+			case DirectiveType::UploadPath: {
+				setUploadPath(dir, locationData);
+				break;
+			}
+
+			default: {
+				throw (SemanticError(unknownDirective(dir.name, dir.line, dir.column)));
+			}
+		}
+}
+
+static void resetLocationDirectiveFlags(CommonConfigData& commonData, LocationConfigData& locationData) {
 	commonData.rootFlag = false;
 	commonData.indexFlag = false;
 	commonData.autoIndexFlag = false;
 	commonData.clientMaxBodySizeFlag = false;
-	locationData.allowedMethodsFlag= false;
+	locationData.allowedMethodsFlag = false;
 }
 
-LocationConfig	Builder::buildLocation(const ParseNode& node, CommonConfigData commonData, LocationConfigData locationData) {
+LocationConfig	Builder::buildLocation(ParseNode& node, CommonConfigData commonData, LocationConfigData locationData) {
 	resetLocationDirectiveFlags(commonData, locationData);
 	setPath(node, locationData);
 
-	for (const Directive& dir : node.directives) {
-		addLocationDirective(dir, commonData, locationData);
-	}
+	addLocationPrimaryDirectives(node, commonData, locationData);
+	addLocationSecondaryDirectives(node, commonData, locationData);
+
 	std::vector<LocationConfig> children;
-	for (const ParseNode& child : node.children) {
+	for (ParseNode& child : node.children) {
 		children.emplace_back(buildLocation(child, commonData, locationData));
 	}
 
@@ -416,7 +433,7 @@ void Builder::addServerPrimaryDirectives(ParseNode& node, CommonConfigData& comm
 	}
 }
 
-void Builder::addServerSecondaryDirectives(ParseNode& node, CommonConfigData& commonData, ServerConfigData& serverData) const {
+void Builder::addServerSecondaryDirectives(const ParseNode& node, CommonConfigData& commonData, ServerConfigData& serverData) const {
 	for (const Directive& dir : node.directives) {
 		switch (getDirectiveType(dir.name))
 		{
@@ -447,13 +464,13 @@ std::vector<ServerConfig> Builder::run(std::vector<ParseNode>& nodes) {
 		addServerSecondaryDirectives(node, commonData, serverData);
 
 		std::vector<LocationConfig> locations;
-		for (const ParseNode& child : node.children) {
+		for (ParseNode& child : node.children) {
 			locations.emplace_back(buildLocation(child, commonData, LocationConfigData()));
 		}
 		// maybe check if there are locations?
-		serverConfigs.emplace_back(ServerConfig(commonData, serverData, locations));
 
-		(void)_locations.clear();
+		serverConfigs.emplace_back(ServerConfig(commonData, serverData, locations));
+		_locations.clear();
 	}
 
 	return (serverConfigs);
