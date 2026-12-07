@@ -63,11 +63,27 @@ void Server::clientShutdown(int client, int error)
 	incoming[client] = "";
 	outgoing[client] = "";
 	clientCount--;
+
+	mypoll[client].fd = -1;
+	mypoll[client].events = 0;
+	mypoll[client].revents = 0;
+
 	mypoll[SERVER].events = POLLIN;
+}
+
+void Server::initMypoll()
+{
+	for (int i = 0; i < CLIENTS; i++)
+	{
+		mypoll[i].fd = -1;
+		mypoll[i].events = 0;
+		mypoll[i].revents = 0;
+	}
 }
 
 void Server::run()
 {
+	initMypoll();
 	while (1)
 	{
 		int ret = poll(mypoll, 6, -1);

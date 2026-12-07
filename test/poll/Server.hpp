@@ -10,10 +10,11 @@
 #include <fcntl.h>
 #include <errno.h>
 #include <stdio.h>
+#include <string.h>
 
 #define ERROR -1
-#define SERVER 5
-#define CLIENTS 5
+#define SERVER 3
+#define CLIENTS 3
 #define CONNECTION_CLOSED 0
 // #define IPV4 AF_INET
 #define IPV4 PF_INET
@@ -33,6 +34,7 @@ class Server
 		std::string incoming[5];
 		std::string outgoing[5];
 
+		void initMypoll();
 		void shutdown(int exitCode, int error);
 		void clientShutdown(int client, int error);
 		void acceptClient();
