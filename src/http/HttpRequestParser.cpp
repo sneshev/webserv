@@ -1,17 +1,18 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HttpRequestParser.cpp                              :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/12/03 15:14:12 by yaepark       #+#    #+#                 */
-/*   Updated: 2026/12/04 18:00:08 by yaepark       ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HttpRequestParser.cpp                              :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/12/03 15:14:12 by yaepark           #+#    #+#             */
+/*   Updated: 2026/12/07 18:38:37 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "http/HttpRequestParser.hpp"
 #include <sstream>
+#include <iostream>
 
 HttpRequestParser::HttpRequestParser()
 {
@@ -69,10 +70,9 @@ bool isValidMethod(const std::string method)
 	if (method.empty())
 		return (false);
 	std::string invalidChar = "()<>@,;:\\\"/[]?={}";
-	for (char c : method)
+	for (unsigned char c : method)
 	{
-		int unsignedC = static_cast<unsigned char>(c);
-		if (unsignedC <= 32 || unsignedC >= 127)
+		if (c <= 32 || c >= 127) // space(32) is not allowed
 			return (false);
 		if (invalidChar.find(c) != std::string::npos)
 			return (false);
@@ -101,6 +101,8 @@ eStatusCode checkHttpVersion(const std::string httpVersion)
 
 eStatusCode parseRequestLine(std::string requestLine, HttpRequest& tmp)
 {
+	if (requestLine.empty())
+		return(STATUS_BAD_REQUEST);
 	tmp.setMethod(requestLine.substr(0, requestLine.find(" ")));
 	requestLine.erase(0, requestLine.find(" ") + 1);
 	if (!isValidMethod(tmp.getMethod()) || requestLine.empty())
@@ -112,16 +114,173 @@ eStatusCode parseRequestLine(std::string requestLine, HttpRequest& tmp)
 	tmp.setHttpVersion(requestLine);
 	return (checkHttpVersion(tmp.getHttpVersion()));
 }
-void parseHeaders(std::string headers, HttpRequest& tmp)
+
+bool isValidHeaderName(const std::string& headerName)
 {
-	while (!headers.empty())
+	if (headerName.empty())
+		return (false);
+
+	std::string allowedCharacters = "!#$%&'*+-.^_`|~";
+
+	for (unsigned char h : headerName)
 	{
-		std::string headerLine = headers.substr(0, headers.find("\r\n"));
-		headers.erase(0, headers.find("\r\n") + 2);
-		std::string headerName = headerLine.substr(0, headerLine.find(":"));
-		std::string headerValue = headerLine.substr(headerLine.find(":") + 2); // +2 to skip ':' and SPACE
-		tmp.addHeader(PairString(headerName, headerValue));
+		if (!std::isalnum(h) &&
+				allowedCharacters.find(h) == std::string::npos)
+			return (false);
 	}
+	return (true);
+}
+// ! NOT FINISHED
+bool isValidIPv6(const std::string& hostname)
+{
+	return (true);
+}
+// ! NOT FINISHED
+bool isValidIPv4(const std::string& hostname)
+{
+	return (true);
+}
+bool isValidPort(const std::string& port)
+{
+	if (port.empty())
+		return (false);
+
+	int value = 0;
+	for (unsigned char p : port)
+	{
+		if (!std::isdigit(p))
+			return (false);
+
+		value *= 10;
+		value += (p - '0');
+
+		if (value > 65535)
+			return (false);
+	}
+	return (true);
+}
+// ! NOT FINISHED
+bool isValidHostname(const std::string& hostname)
+{
+	return (true);
+}
+
+
+bool isValidHostValue(const std::string& value)
+{
+	std::string hostname;
+	std::string port;
+
+	if (value.at(0) == '[')
+	{
+		size_t posBracketEnd = value.find(']');
+		if (posBracketEnd == std::string::npos)
+			return (false);	// no close bracket
+
+		hostname = value.substr(1, posBracketEnd - 1); // skip brackets
+		if (!isValidIPv6(hostname))
+			return (false);
+
+		std::string afterBracket = value.substr(posBracketEnd + 1);
+		if (afterBracket.empty())
+			return (true);
+		if (afterBracket.at(0) != ':')
+			return (false);
+
+		port = afterBracket.substr(1); // skip colon(:)
+		return (isValidPort(port));
+	}
+	size_t posColon = value.find(':');
+	if (posColon != std::string::npos)
+	{
+		if (value.find(':', posColon + 1) != std::string::npos) // skip first colon
+			return (false); //invalid because IPv6 must be bracketed
+		hostname = value.substr(0, posColon);
+		port = value.substr(posColon + 1);
+
+		if (!isValidPort(port))
+			return (false);
+	}
+	else
+		hostname = value;
+	if (isValidIPv4(hostname))
+		return (true);
+	return (isValidHostname(hostname));
+}
+bool isValidHost(const HttpRequest& tmp)
+{
+	VectorPairString host = tmp.searchHeaders("Host");
+
+	if (tmp.getHttpVersion() == "HTTP/1.1")
+	{
+		if (host.size() != 1 || host[0].second.empty())
+			return (false);
+	}
+	else if (tmp.getHttpVersion() == "HTTP/1.0")
+	{
+		if (host.size() > 1) // accepts 0 and 1
+			return (false);
+		if (!host.empty() && host[0].second.empty())
+			return (false);
+	}
+	if (!host.empty())
+		if (!isValidHostValue(host[0].second))
+			return (false);
+	return (true);
+}
+
+bool areValidHeaders(const HttpRequest& tmp)
+{
+	if (!isValidHost(tmp))
+		return (false);
+	VectorPairString allHeaders = tmp.getAllHeaders();
+	for (const auto& a : allHeaders)
+	{
+		for (unsigned char c : a.second)
+		{
+ 			if ((c < 32 && c != '\t') || c == 127) // space(32) and tab are allowed. c > 127 also allowed
+				return (false);
+		}
+	}
+	return (true);
+}
+eStatusCode parseHeaders(const std::string& headers, HttpRequest& tmp)
+{
+	std::string remainingHeaders = headers;
+	while (!remainingHeaders.empty())
+	{
+		size_t headerLineEnd = remainingHeaders.find("\r\n");
+		if (headerLineEnd == std::string::npos)
+			return(STATUS_BAD_REQUEST);
+		std::string headerLine = remainingHeaders.substr(0, headerLineEnd);
+		if (headerLine.empty())
+			break;
+		if (headerLine[0] == ' ' || headerLine[0] == '\t')
+			return(STATUS_BAD_REQUEST);
+		remainingHeaders.erase(0, headerLineEnd + 2); // remove one headerLine from headers
+
+		size_t posColon = headerLine.find(":");
+		if (posColon == std::string::npos)
+			return (STATUS_BAD_REQUEST);
+
+		std::string headerName = headerLine.substr(0, posColon);
+		if (!isValidHeaderName(headerName))
+			return(STATUS_BAD_REQUEST);
+
+		std::string headerValue = headerLine.substr(posColon + 1);
+		size_t headerValueStart = headerValue.find_first_not_of(" \t");
+		if (headerValueStart == std::string::npos)
+			headerValue.clear(); // empty header value is technically valid
+		else
+		{
+			size_t headerValueEnd = headerValue.find_last_not_of(" \t");
+			headerValue = headerValue.substr(headerValueStart, headerValueEnd - headerValueStart + 1);
+		}
+ 		tmp.addHeader(PairString(headerName, headerValue));
+	}
+	if (!areValidHeaders(tmp))
+		return (STATUS_BAD_REQUEST);
+	return (STATUS_DEFAULT);
 }
 
 eParseResult HttpRequestParser::parseRequestLineAndHeaders(HttpRequest& tmp, size_t& parsedBytes)
@@ -136,11 +295,21 @@ eParseResult HttpRequestParser::parseRequestLineAndHeaders(HttpRequest& tmp, siz
 	_errorStatusCode = parseRequestLine(requestLine, tmp);
 	if (_errorStatusCode)
 		return (PARSE_ERROR);
-	std::string headers = _unparsedBuffer.substr(requestLineEnd + 2, headerEnd - requestLineEnd - 2); // not including \r\n\r\n
-	parseHeaders(headers, tmp);
+	size_t headersSize = headerEnd - requestLineEnd - 2;
+	if (headersSize <= 0)
+	{
+		if (tmp.getHttpVersion() == "HTTP/1.0")
+			return(PARSE_SUCCESS);
+		_errorStatusCode = STATUS_BAD_REQUEST;
+		return (PARSE_ERROR);
+	}
+	std::string headers = _unparsedBuffer.substr(requestLineEnd + 2, headersSize); // not including \r\n\r\n
+	_errorStatusCode = parseHeaders(headers, tmp);
+	if (_errorStatusCode)
+		return (PARSE_ERROR);
 	return (PARSE_SUCCESS);
 }
-
+//!NEED TO FINISH
 eParseResult HttpRequestParser::parseContentLengthAndTransferEncoding(HttpRequest& tmp,
 	const VectorPairString& contentLengthHeaders,
 	const VectorPairString& transferEncodingHeaders,
@@ -153,7 +322,7 @@ eParseResult HttpRequestParser::parseContentLengthAndTransferEncoding(HttpReques
 	//handle precedence (Transfer Encoding takes precedence over Content Length)
 	return (PARSE_SUCCESS);
 }
-
+//! NEED TO FINISH
 eParseResult HttpRequestParser::parseTransferEncoding(HttpRequest &tmp,
 	const VectorPairString& transferEncodingHeaders,
 	size_t& parsedBytes)
