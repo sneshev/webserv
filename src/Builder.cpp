@@ -572,12 +572,39 @@ std::vector<ServerConfig> Builder::run(std::vector<ParseNode>& nodes) {
 	return (serverConfigs);
 }
 
-std::vector<ServerConfig> getServerConfigurations(const char* inFile) {
-	const std::vector<Token> tokens = tokenize(inFile);
-	std::vector<ParseNode> serverNodes = parse(tokens);
-	return (Builder().run(serverNodes));
-}
-
 Builder::SemanticError::SemanticError(const std::string& message)
 	: std::runtime_error(message)
 { }
+
+static const std::string openFile(const char* rawFileName) {
+	std::string fileName(rawFileName);
+	if (fileName == ".conf")
+		throw (std::runtime_error("Bad File " + std::string(rawFileName)));
+	else if (fileName.size() < 5 || fileName.substr(fileName.size() - 5) != ".conf")
+		fileName += ".conf";
+
+	std::ifstream file(fileName);
+	if (!file.is_open()) {
+		file = std::ifstream("config/" + std::string(fileName));
+		if (!file.is_open())
+			throw (std::runtime_error("Error opening file: " + std::string(fileName)));
+	}
+
+	std::string source((std::istreambuf_iterator<char>(file)),
+						std::istreambuf_iterator<char>());
+	return (source);
+}
+
+std::vector<ServerConfig> getServerConfigurations(const char* inFile) {
+	try {
+		std::string file = openFile(inFile);
+		std::string_view view(file);
+
+		const std::vector<Token> tokens = tokenize(view);
+		std::vector<ParseNode> serverNodes = parse(tokens);
+		return (Builder().run(serverNodes));
+	} catch (const std::exception& e) {
+		std::cout << e.what() << std::endl;
+		exit(1);
+	}
+}

@@ -48,4 +48,4 @@ class ConfigFileLexer {
 
 };
 
-std::vector<Token> tokenize(const char* configFileName);
+std::vector<Token> tokenize(std::string_view view);

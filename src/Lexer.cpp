@@ -93,12 +93,6 @@ std::vector<Token> ConfigFileLexer::run() {
 	return (tokens);
 }
 
-std::vector<Token> tokenize(const char* configFileName) {
-	std::ifstream file(configFileName);
-	std::string source((std::istreambuf_iterator<char>(file)),
-						std::istreambuf_iterator<char>());
-
-	std::string_view view(source);
-
+std::vector<Token> tokenize(std::string_view view) {
 	return ConfigFileLexer(view).run();
 }
