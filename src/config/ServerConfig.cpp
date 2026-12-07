@@ -16,7 +16,7 @@ ServerConfig::~ServerConfig() {
 
 }
 
-ServerConfig::ServerConfig(const ServerConfig& other)
+ServerConfig::ServerConfig(const ServerConfig& other) : CommonConfig()
 {
 	*this = other;
 }

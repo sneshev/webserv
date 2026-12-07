@@ -14,9 +14,10 @@ DEPS = $(OBJS:.o=.d)
 
 TESTNAME = test_webserv
 
-TESTSRCS = $(wildcard tests/*.cpp) \
+TESTSRCS =	$(wildcard tests/*.cpp) \
 			$(wildcard src/http/*.cpp) \
-			$(wildcard src/utils/*.cpp)
+			$(wildcard src/utils/*.cpp) \
+			$(wildcard src/config/*.cpp)
 TESTOBJS = $(patsubst tests/%.cpp,obj/test/%.o,$(filter tests/%.cpp,$(TESTSRCS))) \
 		   $(patsubst src/%.cpp,obj/test/%.o,$(filter src/%.cpp,$(TESTSRCS)))
 TESTDEPS = $(TESTOBJS:.o=.d)
@@ -32,7 +33,9 @@ obj/%.o: src/%.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(FLAGS) $(INCLUDES) -c $< -o $@
 
-test: $(TESTOBJS)
+test: $(TESTNAME)
+
+$(TESTNAME): $(TESTOBJS)
 	$(CXX) $(FLAGS) $(TESTOBJS) -o $(TESTNAME)
 
 obj/test/%.o: tests/%.cpp
@@ -43,18 +46,22 @@ obj/test/%.o: src/%.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(FLAGS) $(INCLUDES) -c $< -o $@
 
-
-
 clean:
 	rm -rf obj
+
+clean_test:
+	rm -rf obj/test
 
 fclean: clean
 	rm -rf $(NAME) $(TESTNAME)
 
+fclean_test: clean_test
+	rm -rf $(TESTNAME)
+
 re: fclean all
 
-re_test: fclean test
+re_test: fclean_test test
 
--include $(DEPS)
+-include $(DEPS) $(TESTDEPS)
 
-.PHONY: all clean fclean re test re_test
+.PHONY: all clean fclean re test re_test clean_test fclean_test

@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HttpHandler.cpp                                    :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/12/03 17:59:20 by yaepark       #+#    #+#                 */
-/*   Updated: 2026/12/04 17:12:54 by yaepark       ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HttpHandler.cpp                                    :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/12/03 17:59:20 by yaepark           #+#    #+#             */
+/*   Updated: 2026/12/07 15:00:11 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -72,7 +72,6 @@ const HttpResponse& HttpHandler::createErrorResponse(int statusCode, const std::
 	_response.setHttpVersion(getHttpVersionForResponse(unparsedBuffer));
 	_response.setStatusCode(statusCode);
 	_response.setReasonPhrase(getReasonPhraseFromCode(statusCode));
-	_response.addHeader(PairString("Content-Length", "0"));
 	_response.addHeader(PairString("Connection", "close"));
 	return(_response);
 }
@@ -83,7 +82,6 @@ const HttpResponse& HttpHandler::createErrorResponse(int statusCode, const HttpR
 	_response.setHttpVersion(request.getHttpVersion());
 	_response.setStatusCode(statusCode);
 	_response.setReasonPhrase(getReasonPhraseFromCode(statusCode));
-	_response.addHeader(PairString("Content-Length", "0"));
 	_response.addHeader(PairString("Connection", "close"));
 	return(_response);
 }

@@ -29,7 +29,7 @@ LocationConfig& LocationConfig::operator= (const LocationConfig& other) {
 	return (*this);
 }
 
-LocationConfig::LocationConfig(const LocationConfig& other)
+LocationConfig::LocationConfig(const LocationConfig& other) : CommonConfig()
 {
 	*this = other;
 }
