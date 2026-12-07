@@ -18,9 +18,9 @@ static std::string duplicateDirectiveArgument(std::string name, std::size_t line
 	return ("Duplicate argument for directive \"" + name + "\": ln " + std::to_string(line) + ", col " + std::to_string(column));
 }
 
-// static std::string duplicateErrorPage(std::string name, std::size_t line, std::size_t column) {
-// 	return ("Duplicate error page \"" + name + "\": ln " + std::to_string(line) + ", col " + std::to_string(column));
-// }
+static std::string duplicateErrorPage(std::uint16_t code, std::size_t line, std::size_t column) {
+	return ("Duplicate error page \"" + std::to_string(code) + "\": ln " + std::to_string(line) + ", col " + std::to_string(column));
+}
 
 static std::string duplicateLocations(std::string name, std::size_t line, std::size_t column) {
 	return ("Duplicate location paths \"" + name + "\": ln " + std::to_string(line) + ", col " + std::to_string(column));
@@ -38,6 +38,10 @@ static std::string badArg(std::string name, std::size_t line, std::size_t column
 	return ("Bad argument(s) for directive \"" + name + "\": ln " + std::to_string(line) + ", col " + std::to_string(column));
 }
 
+static std::string badArg(std::string argName, std::string dirName, std::size_t line, std::size_t column) {
+	return ("Bad argument(s) \"" + argName + "\" for directive \"" + dirName + "\": ln " + std::to_string(line) + ", col " + std::to_string(column));
+}
+
 static std::string incompatibleDirective(std::string name, std::size_t line, std::size_t column) {
 	return ("Directive \"" + name + "\" incompatible with other directives: ln " + std::to_string(line) + ", col " + std::to_string(column));
 }
@@ -52,6 +56,20 @@ static std::string badArgLocation(std::string name, std::size_t line, std::size_
 
 static std::string argOutOfBounds(std::string name, std::size_t line, std::size_t column) {
 	return ("Argument(s) out of bounds for directive \"" + name + "\": ln " + std::to_string(line) + ", col " + std::to_string(column));
+}
+
+static bool isValidUint16t(std::string_view s, std::uint16_t& inUint) {
+	unsigned int v = 0;
+	std::from_chars_result res = std::from_chars(s.data(), s.data() + s.size(), v);
+	if (res.ec != std::errc{} || res.ptr != s.data() + s.size() || v > std::numeric_limits<uint16_t>::max()) {
+		return false;
+	}
+	inUint = static_cast<uint16_t>(v);
+	return (true);
+}
+
+static bool stringStartsWith(std::string_view s1, std::string_view s2) {
+	return (s1.size() >= s2.size() && s1.substr(0, s2.size()) == s2);
 }
 
 static DirectiveType getDirectiveType(const std::string& name) {
@@ -131,8 +149,8 @@ void Builder::setRoot(const Directive& dir, CommonConfigData& commonData) const 
 	commonData.rootFlag = true;
 }
 
-std::string Builder::makePath(const Directive& dir) const{
-	std::string arg = dir.args[0];
+std::string Builder::makePath(const Directive& dir, std::string arg) const{
+	// std::string arg = dir.args[0];
 
 	if (arg.empty())
 		return (arg);
@@ -155,7 +173,7 @@ void Builder::setIndex(const Directive& dir, CommonConfigData& commonData) const
 		throw(SemanticError(duplicateDirective(dir.name, dir.line, dir.column)));
 
 	
-	std::string arg = makePath(dir);
+	std::string arg = makePath(dir, dir.args[0]);
 	std::filesystem::path indexPath;
 	try {
 		indexPath = getAbsolutePath(arg, commonData.root);
@@ -287,18 +305,35 @@ void Builder::setEndpoint(const Directive& dir, ServerConfigData& serverData) co
 	
 }
 
-void Builder::setErrorPage(const Directive& dir, ServerConfigData& serverData) const {
-	(void)dir;
-	(void)serverData;
+void Builder::setErrorPage(const Directive& dir, const CommonConfigData& commonData, ServerConfigData& serverData) const {
+	if (dir.args.size() == 1)
+		throw (SemanticError(badArgCount(dir.name, dir.line, dir.column)));
+	std::vector<std::string> args = dir.args;
+	std::filesystem::path path;
 
-	// ...
-	// ...
+	std::vector<std::string>::iterator errorFileIter = args.begin() + args.size() - 1;
+	std::string errorFileName = makePath(dir, *errorFileIter);
+	try {
+		path = getAbsolutePath(errorFileName, commonData.root);
+	} catch(const std::exception& e) {
+		throw(SemanticError(badArg(errorFileName, dir.name, dir.line, dir.column)));
+	}
+	if (!std::filesystem::is_regular_file(path))
+		throw (SemanticError(badArg(errorFileName, dir.name, dir.line, dir.column)));
 
-	// for (std::map<uint16_t, std::string>::const_iterator it = _serverData.errorPages.begin(); it != _serverData.errorPages.end(); ++it) {
-	// 	if (it->first == std::stoul(dir.args[0])) {
-	// 		throw(SemanticError(duplicateErrorPage(std::to_string(it->first), dir.line, dir.column)));
-	// 	}
-	// }
+	args.erase(errorFileIter);
+	for (const std::string& arg : args) {
+		std::uint16_t code;
+		if (!isValidUint16t(arg, code))
+			throw (SemanticError(badArg(arg, dir.name, dir.line, dir.column)));
+
+		for (std::map<uint16_t, std::filesystem::path>::const_iterator it = serverData.errorPages.begin(); it != serverData.errorPages.end(); ++it) {
+			if (code == it->first) {
+				throw(SemanticError(duplicateErrorPage(code, dir.line, dir.column)));
+			}
+		}
+		serverData.errorPages[code] = path;
+	}
 }
 
 
@@ -325,20 +360,6 @@ void Builder::setAllowedMethods(const Directive& dir, LocationConfigData& locati
 				throw(SemanticError(badArg(dir.name, dir.line, dir.column)));
 	}
 	locationData.allowedMethodsFlag = true;
-}
-
-static bool isValidUint16t(std::string_view s, std::uint16_t& inUint) {
-	unsigned int v = 0;
-	std::from_chars_result res = std::from_chars(s.data(), s.data() + s.size(), v);
-	if (res.ec != std::errc{} || res.ptr != s.data() + s.size() || v > std::numeric_limits<uint16_t>::max()) {
-		return false;
-	}
-	inUint = static_cast<uint16_t>(v);
-	return (true);
-}
-
-static bool stringStartsWith(std::string_view s1, std::string_view s2) {
-	return (s1.size() >= s2.size() && s1.substr(0, s2.size()) == s2);
 }
 
 static bool isValidRedirectTarget(std::string_view sv) {
@@ -518,7 +539,7 @@ void Builder::addServerSecondaryDirectives(const ParseNode& node, CommonConfigDa
 			}
 
 			case DirectiveType::ErrorPage: {
-				setErrorPage(dir, serverData);
+				setErrorPage(dir, commonData, serverData);
 				break;
 			}
 
