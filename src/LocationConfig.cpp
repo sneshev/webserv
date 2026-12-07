@@ -47,7 +47,6 @@ const std::filesystem::path& LocationConfig::getUploadPath() const {
 static std::string printDepth(size_t depth) {
 	while (depth-- > 0)
 		std::cout << "	";
-	;
 	return ("");
 }
 

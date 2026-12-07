@@ -4,10 +4,12 @@
 #include <array>
 #include <string_view>
 
+inline constexpr std::array<std::string_view, 3> ALLOWED_METHODS = {"GET", "POST", "DELETE"};
+
 #define DEFAULT_CLIENT_MAX_BODY_SIZE 1024*1024
 #define DEFAULT_ROOT "www"
 
-inline constexpr std::array<std::string_view, 3> ALLOWED_METHODS = {"GET", "POST", "DELETE"};
+#define MAX_PORT_NUMBER 65535
 
 #ifndef BRR_COLORS
 	#define BRR_COLORS

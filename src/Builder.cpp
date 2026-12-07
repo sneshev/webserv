@@ -4,7 +4,7 @@
 #include <limits>
 #include <cctype>
 #include <filesystem>
-
+#include <system_error>
 
 static std::string duplicateDirective(std::string name, std::size_t line, std::size_t column) {
 	return ("Duplicate directive \"" + name + "\": ln " + std::to_string(line) + ", col " + std::to_string(column));
@@ -286,11 +286,54 @@ void Builder::setClientMaxBodySize(const Directive& dir, CommonConfigData& commo
 	commonData.clientMaxBodySize = value * multiplier;
 }
 
+static bool isValidHost(std::string_view s, std::string& host) {
+	(void)s;
+	(void)host;
+
+	return (1);
+}
+
+static bool isValidPort(std::string_view s, std::uint16_t& port) {
+	if (s.empty())
+		return (false);
+
+	std::from_chars_result res = std::from_chars(s.data(), s.data() + s.size(), port);
+
+	if (res.ec != std::errc{} || res.ptr != s.data() + s.size())
+		return (false);
+	else if (port < 1 || port > MAX_PORT_NUMBER)
+		return (false);
+
+	return (true);
+}
+
 void Builder::setEndpoint(const Directive& dir, ServerConfigData& serverData) const {
-	(void)dir;
 	(void)serverData;
-	// if (dir.args.size() != 1)
-	// 	throw(SemanticError(badArgCount(dir.name, dir.line, dir.column)));
+	if (dir.args.size() != 1)
+		throw(SemanticError(badArgCount(dir.name, "1", dir.line, dir.column)));
+
+	std::string arg = dir.args[0];
+	std::string rawHost, rawPort; 
+
+	std::size_t separator = arg.rfind(':');
+	if (separator == std::string::npos) {
+		rawPort = arg;
+	} else {
+		rawHost = arg.substr(0, separator);
+		rawPort = arg.substr(separator + 1);
+	}
+
+	std::string host;
+	if (!isValidHost(rawHost, host))
+		throw(SemanticError(badArg(dir.name, dir.line, dir.column)));
+
+	std::uint16_t port = 0;
+	if (!isValidPort(rawPort, port))
+		throw(SemanticError(badArg(dir.name, dir.line, dir.column)));
+
+
+
+
 
 	// ListenEndpoint ep;
 	// // ...
