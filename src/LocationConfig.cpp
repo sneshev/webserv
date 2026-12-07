@@ -52,22 +52,23 @@ static std::string printDepth(size_t depth) {
 }
 
 void LocationConfig::print(size_t depth) {
-	std::cout << printDepth(depth) << "Location \"" << _path << "\"\n";
+	std::cout << printDepth(depth) << BRR_Cyan << "Location " << BRR_Blue << "\"" << _path << "\"\n" << BRR_Reset;
 	if (!_redirectCode) {
-		std::cout << printDepth(depth) << "allowed methods: "; for (std::set<std::string>::iterator it = _allowedMethods.begin(); it != _allowedMethods.end(); ++it) {std::cout << *it << " "; }; std::cout << "\n";
-		std::cout << printDepth(depth) <<"root: " << _root << "\n";
-		std::cout << printDepth(depth) <<"index: " << (_index.empty() ? "none" : _index) << "\n";
-		std::cout << printDepth(depth) <<"autoindex: " << (_autoIndex ? "on" : "off") << "\n";
-		std::cout << printDepth(depth) <<"client max body size: " << _clientMaxBodySize << "\n";
+		std::cout << printDepth(depth) << BRR_Green << "allowed methods: " << BRR_Reset; for (std::set<std::string>::iterator it = _allowedMethods.begin(); it != _allowedMethods.end(); ++it) {std::cout << *it << " "; }; std::cout << "\n";
+		std::cout << printDepth(depth) << BRR_Green << "root: " << BRR_Reset << _root << "\n";
+		std::cout << printDepth(depth) << BRR_Green << "index: " << BRR_Reset << (_index.empty() ? "none" : _index) << "\n";
+		std::cout << printDepth(depth) << BRR_Green << "autoindex: " << BRR_Reset << (_autoIndex ? "on" : "off") << "\n";
+		std::cout << printDepth(depth) << BRR_Green << "client max body size: " << BRR_Reset << _clientMaxBodySize << " bytes\n";
 		if (!_uploadPath.empty())
-			std::cout << printDepth(depth) << "upload path: " << _uploadPath << "\n";
+			std::cout << printDepth(depth) << BRR_Green << "upload path: " << BRR_Reset << _uploadPath << "\n";
 	}
 	else {
-		std::cout << printDepth(depth) << "redirect code: " << _redirectCode << "\n";
-		std::cout << printDepth(depth) << "redirect target: " << _redirectTarget << "\n";
+		std::cout << printDepth(depth) << BRR_Green << "redirect code: " << BRR_Reset << _redirectCode << "\n";
+		std::cout << printDepth(depth) << BRR_Green << "redirect target: " << BRR_Reset << _redirectTarget << "\n";
 	}
 	if (!_locations.empty()) {
 		for (std::vector<LocationConfig>::iterator it = _locations.begin(); it != _locations.end(); ++it) {
+			std::cout << "\n";
 			it->print(depth + 1);
 		}
 	}
