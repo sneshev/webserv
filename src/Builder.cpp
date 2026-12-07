@@ -26,8 +26,8 @@ static std::string duplicateLocations(std::string name, std::size_t line, std::s
 	return ("Duplicate location paths \"" + name + "\": ln " + std::to_string(line) + ", col " + std::to_string(column));
 }
 
-static std::string badArgCount(std::string name, std::size_t line, std::size_t column) {
-	return ("Incorrect amount of arguments for directive \"" + name + "\": ln " + std::to_string(line) + ", col " + std::to_string(column));
+static std::string badArgCount(std::string name, std::string requiredAmount, std::size_t line, std::size_t column) {
+	return ("Incorrect amount of arguments for directive \"" + name + "\" (need to be " + requiredAmount + ") : ln " + std::to_string(line) + ", col " + std::to_string(column));
 }
 
 static std::string badArgCountLocation(std::string name, std::size_t line, std::size_t column) {
@@ -131,7 +131,7 @@ static std::string getAbsolutePath(std::string inPath, const std::filesystem::pa
 
 void Builder::setRoot(const Directive& dir, CommonConfigData& commonData) const {
 	if (dir.args.size() != 1)
-		throw(SemanticError(badArgCount(dir.name, dir.line, dir.column)));
+		throw(SemanticError(badArgCount(dir.name, "1", dir.line, dir.column)));
 	else if (commonData.rootFlag)
 		throw(SemanticError(duplicateDirective(dir.name, dir.line, dir.column)));
 
@@ -168,7 +168,7 @@ std::string Builder::makePath(const Directive& dir, std::string arg) const{
 
 void Builder::setIndex(const Directive& dir, CommonConfigData& commonData) const {
 	if (dir.args.size() != 1)
-		throw(SemanticError(badArgCount(dir.name, dir.line, dir.column)));
+		throw(SemanticError(badArgCount(dir.name, "1", dir.line, dir.column)));
 	else if (commonData.indexFlag)
 		throw(SemanticError(duplicateDirective(dir.name, dir.line, dir.column)));
 
@@ -189,7 +189,7 @@ void Builder::setIndex(const Directive& dir, CommonConfigData& commonData) const
 
 void Builder::setUploadPath(const Directive& dir, LocationConfigData& locationData) const {
 	if (dir.args.size() != 1)
-		throw (SemanticError(badArgCount(dir.name, dir.line, dir.column)));
+		throw (SemanticError(badArgCount(dir.name, "1", dir.line, dir.column)));
 	else if (locationData.uploadPathFlag)
 		throw (SemanticError(duplicateDirective(dir.name, dir.line, dir.column)));
 	std::string arg = dir.args[0];
@@ -214,7 +214,7 @@ bool Builder::isDuplicateLocation(const std::string_view inLocation) const{
 
 void Builder::setPath(const ParseNode& node, LocationConfigData& locationData) {
 	if (node.args.size() != 1) // for now 1
-		throw (SemanticError(badArgCountLocation(node.name, node.line, node.column)));
+		throw (SemanticError(badArgCountLocation(node.args[0], node.line, node.column)));
 
 	std::string locationPath = node.args[0];
 	if (!isValidPath(locationPath))
@@ -228,7 +228,7 @@ void Builder::setPath(const ParseNode& node, LocationConfigData& locationData) {
 
 void Builder::setAutoIndex(const Directive& dir, CommonConfigData& commonData) const {
 	if (dir.args.size() != 1)
-		throw(SemanticError(badArgCount(dir.name, dir.line, dir.column)));
+		throw(SemanticError(badArgCount(dir.name, "1", dir.line, dir.column)));
 	else if (commonData.autoIndexFlag == true)
 		throw(SemanticError(duplicateDirective(dir.name, dir.line, dir.column)));
 
@@ -245,7 +245,7 @@ void Builder::setAutoIndex(const Directive& dir, CommonConfigData& commonData) c
 
 void Builder::setClientMaxBodySize(const Directive& dir, CommonConfigData& commonData) const {
 	if (dir.args.size() != 1)
-		throw(SemanticError(badArgCount(dir.name, dir.line, dir.column)));
+		throw(SemanticError(badArgCount(dir.name, "1", dir.line, dir.column)));
 	else if (commonData.clientMaxBodySizeFlag == true)
 		throw(SemanticError(duplicateDirective(dir.name, dir.line, dir.column)));
 
@@ -307,7 +307,7 @@ void Builder::setEndpoint(const Directive& dir, ServerConfigData& serverData) co
 
 void Builder::setErrorPage(const Directive& dir, const CommonConfigData& commonData, ServerConfigData& serverData) const {
 	if (dir.args.size() == 1)
-		throw (SemanticError(badArgCount(dir.name, dir.line, dir.column)));
+		throw (SemanticError(badArgCount(dir.name, "> 2", dir.line, dir.column)));
 	std::vector<std::string> args = dir.args;
 	std::filesystem::path path;
 
@@ -339,7 +339,7 @@ void Builder::setErrorPage(const Directive& dir, const CommonConfigData& commonD
 
 void Builder::setAllowedMethods(const Directive& dir, LocationConfigData& locationData) const {
 	if (dir.args.size() > 3)
-		throw (SemanticError(badArgCount(dir.name, dir.line, dir.column)));
+		throw (SemanticError(badArgCount(dir.name, "<= 3", dir.line, dir.column)));
 	else if (locationData.allowedMethodsFlag)
 		throw (SemanticError(duplicateDirective(dir.name, dir.line, dir.column)));
 	
@@ -378,7 +378,7 @@ static bool isValidRedirectTarget(std::string_view sv) {
 
 void Builder::setRedirect(const Directive& dir, const CommonConfigData& commonData, LocationConfigData& locationData) const {
 	if (dir.args.size() != 2) 
-		throw (SemanticError(badArgCount(dir.name, dir.line, dir.column)));
+		throw (SemanticError(badArgCount(dir.name, "2", dir.line, dir.column)));
 	else if (commonData.autoIndexFlag || commonData.clientMaxBodySizeFlag
 	|| commonData.indexFlag || commonData.rootFlag
 	|| locationData.allowedMethodsFlag || !locationData.uploadPath.empty()) {
