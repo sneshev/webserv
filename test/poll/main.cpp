@@ -3,7 +3,6 @@
 int main()
 {
 	Server server;
-	server.setup();
-
+	std::signal(SIGINT, handleSigint);
 	server.run();
 }

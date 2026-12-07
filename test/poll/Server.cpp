@@ -1,9 +1,21 @@
 #include "Server.hpp"
 
+Server::Server()
+{
+	setup();
+	initClients();
+	initMypoll();
+}
+
+Server::~Server()
+{
+	shutdown(0, 0);
+}
+
 void Server::exitMessage(int error)
 {
 	std::cerr << "Failed to setup server: " << strerror(error) << "\n";
-	exit(1);
+	std::exit(1);
 }
 
 void Server::setup()
@@ -14,26 +26,33 @@ void Server::setup()
 	serverSocket = socket(IPV4, SOCK_STREAM, 0);
 	if (serverSocket == ERROR)
 		exitMessage(errno);
-	if (fcntl(serverSocket, F_SETFL, O_NONBLOCK) == ERROR)
+	if (fcntl(serverSocket, F_SETFL, O_NONBLOCK) == ERROR) {
+		close(serverSocket);
 		exitMessage(errno);
-
+	}
+	int enabled = 1;
+	if (setsockopt(serverSocket, SOL_SOCKET, SO_REUSEADDR, &enabled, sizeof(enabled)) == ERROR) {
+		close(serverSocket);
+		exitMessage(errno);
+	}
 	// BIND SOCKET
 	sockaddr_in sockadd{};
 	sockadd.sin_family = IPV4;
 	sockadd.sin_port = htons(8080);
 	sockadd.sin_addr.s_addr = INADDR_ANY;
-	if (bind(serverSocket, (sockaddr*)&sockadd, sizeof(sockaddr_in)) == ERROR)
+	if (bind(serverSocket, (sockaddr*)&sockadd, sizeof(sockaddr_in)) == ERROR) {
+		close(serverSocket);
 		exitMessage(errno);
-
+	}
 	// LISTEN SOCKET
-	if (listen(serverSocket, SOMAXCONN) == ERROR)
+	if (listen(serverSocket, SOMAXCONN) == ERROR) {
+		close(serverSocket);
 		exitMessage(errno);
-
+	}
 	// SETUP SERVER POLLFD
 	mypoll[SERVER].fd = serverSocket;
 	mypoll[SERVER].events = POLLIN;
 	mypoll[SERVER].revents = 0;
-
 	std::cout << "Server is set up to listen.\n";
 }
 
@@ -47,10 +66,10 @@ void Server::shutdown(int exitCode, int error)
 			close(clientSocket[i]);
 	}
 
-	std::cerr << "Shutdown with exitCode " << exitCode << "\n";
+	std::cerr << "Shutting down with exitCode " << exitCode << "\n";
 	if (exitCode)
 		std::cerr << strerror(error) << "\n";
-	exit(exitCode);
+	std::exit(exitCode);
 }
 
 void Server::clientShutdown(int client, int error)
@@ -81,14 +100,28 @@ void Server::initMypoll()
 	}
 }
 
+void Server::initClients()
+{
+	for (int i = 0; i < CLIENTS; i++)
+		clientSocket[i] = -1;
+}
+
+volatile std::sig_atomic_t sigint = 0;
+void handleSigint(int)
+{
+	sigint = 1;
+}
+
 void Server::run()
 {
-	initMypoll();
-	while (1)
+	while (!sigint)
 	{
-		int ret = poll(mypoll, 6, -1);
-		if (ret == ERROR)
+		int ret = poll(mypoll, MYPOLL, -1);
+		if (ret == ERROR) {
+			if (sigint)
+				break;
 			shutdown(1, errno);
+		}
 
 		if (mypoll[SERVER].revents & POLLIN)
 			acceptClient();
@@ -120,7 +153,7 @@ void Server::acceptClient()
 	if (fcntl(socket, F_SETFL, O_NONBLOCK) == ERROR)
 		shutdown(1, errno);
 	// ASSIGN SOCKET
-	int client;
+	int client = 0;
 	for (int i = 0; i < CLIENTS; i++)
 	{
 		if (clientSocket[i] == -1) {
@@ -136,7 +169,7 @@ void Server::acceptClient()
 	// SET CLIENT POLL
 	setClientPollfd(client, socket);
 
-	std::cout << "==Accepted new client number " << client << ": fd " << socket << "\n";
+	std::cout << "==Accepted new client number " << client << ": fd " << socket << "==\n";
 	clientCount++;
 }
 
@@ -150,27 +183,27 @@ void Server::handleClients()
 		struct pollfd &client = mypoll[i];
 		if (client.revents & POLLIN)
 		{
-			std::cout << "==Received a POLLIN==\n";
+			std::cout << "\n==Received a POLLIN==\n";
 			receiveData(i);
 		}
 		else if (client.revents & POLLOUT)
 		{
-			std::cout << "==Received a POLLOUT==\n";
+			std::cout << "\n==Received a POLLOUT==\n";
 			sendData(i);
 		}
 		else if (client.revents & POLLERR)
 		{
-			std::cout << "==Received a POLLERR==\n";
+			std::cout << "\n==Received a POLLERR==\n";
 			clientShutdown(i, errno);
 		}
 		else if (client.revents & POLLHUP)
 		{
-			std::cout << "==Received a POLLHUP==\n";
+			std::cout << "\n==Received a POLLHUP==\n";
 			clientShutdown(i, errno);
 		}
 		else if (client.revents & POLLNVAL)
 		{
-			std::cout << "==Receiven a POLLNVAL==\n";
+			std::cout << "\n==Receiven a POLLNVAL==\n";
 			clientShutdown(i, errno);
 		}
 	}
