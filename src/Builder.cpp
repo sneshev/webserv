@@ -22,6 +22,10 @@ static std::string duplicateErrorPage(std::uint16_t code, std::size_t line, std:
 	return ("Duplicate error page \"" + std::to_string(code) + "\": ln " + std::to_string(line) + ", col " + std::to_string(column));
 }
 
+static std::string duplicateEndpoint(const std::string& host, const std::string& port, std::size_t line, std::size_t column) {
+	return ("Duplicate listen endpoint \"" + host + ":" + port + "\": ln " + std::to_string(line) + ", col " + std::to_string(column));
+}
+
 static std::string duplicateLocations(std::string name, std::size_t line, std::size_t column) {
 	return ("Duplicate location paths \"" + name + "\": ln " + std::to_string(line) + ", col " + std::to_string(column));
 }
@@ -67,6 +71,17 @@ static bool isValidUint16t(std::string_view s, std::uint16_t& inUint) {
 	inUint = static_cast<uint16_t>(v);
 	return (true);
 }
+
+static bool isValidUint8t(std::string_view s, std::uint8_t& inUint) {
+	unsigned int v = 0;
+	std::from_chars_result res = std::from_chars(s.data(), s.data() + s.size(), v);
+	if (res.ec != std::errc{} || res.ptr != s.data() + s.size() || v > std::numeric_limits<uint8_t>::max()) {
+		return false;
+	}
+	inUint = static_cast<uint8_t>(v);
+	return (true);
+}
+
 
 static bool stringStartsWith(std::string_view s1, std::string_view s2) {
 	return (s1.size() >= s2.size() && s1.substr(0, s2.size()) == s2);
@@ -286,11 +301,46 @@ void Builder::setClientMaxBodySize(const Directive& dir, CommonConfigData& commo
 	commonData.clientMaxBodySize = value * multiplier;
 }
 
-static bool isValidHost(std::string_view s, std::string& host) {
+static bool isValidIPV6(std::string_view s, std::string& host) {
 	(void)s;
 	(void)host;
+	return (false);
+}
 
-	return (1);
+static bool isValidIPV4(std::string_view s) {
+	std::uint8_t u = 0;
+
+	for (int i = 3; i > 0; --i) {
+		std::size_t pos = s.find('.');
+		if (pos == std::string_view::npos)
+			return (false);
+
+		if (!isValidUint8t(s.substr(0, pos), u))
+			return (false);
+		s.remove_prefix(pos + 1);
+	}
+	if (!isValidUint8t(s, u))
+		return (false);
+	return (true);
+}
+
+static bool isValidHost(std::string_view s, std::string& host) {
+	if (s.empty()) {
+		return (false);
+	}
+	else if (s == "localhost") {
+		host = "localhost";
+		return (true);
+	}
+	else if (isValidIPV4(s)) {
+		host = s;
+		return (true);
+	}
+	else if (isValidIPV6(s, host)) {
+		return (true);
+	}
+
+	return (false);
 }
 
 static bool isValidPort(std::string_view s, std::uint16_t& port) {
@@ -307,7 +357,15 @@ static bool isValidPort(std::string_view s, std::uint16_t& port) {
 	return (true);
 }
 
-void Builder::setEndpoint(const Directive& dir, ServerConfigData& serverData) const {
+bool Builder::isDuplicateEndpoint(const ListenEndpoint& inEndPoint) const {
+	for (const ListenEndpoint& ep : _endpoints) {
+		if (inEndPoint.host == ep.host && inEndPoint.port == ep.port)
+			return (true); 
+	}
+	return (false);
+}
+
+void Builder::setEndpoint(const Directive& dir, ServerConfigData& serverData) {
 	(void)serverData;
 	if (dir.args.size() != 1)
 		throw(SemanticError(badArgCount(dir.name, "1", dir.line, dir.column)));
@@ -317,6 +375,7 @@ void Builder::setEndpoint(const Directive& dir, ServerConfigData& serverData) co
 
 	std::size_t separator = arg.rfind(':');
 	if (separator == std::string::npos) {
+		rawHost = "0.0.0.0";
 		rawPort = arg;
 	} else {
 		rawHost = arg.substr(0, separator);
@@ -331,21 +390,15 @@ void Builder::setEndpoint(const Directive& dir, ServerConfigData& serverData) co
 	if (!isValidPort(rawPort, port))
 		throw(SemanticError(badArg(dir.name, dir.line, dir.column)));
 
+	ListenEndpoint ep;
+	ep.host = host;
+	ep.port = port;
+	if (isDuplicateEndpoint(ep)) {
+		throw(SemanticError(duplicateEndpoint(rawHost, rawPort, dir.line, dir.column)));
+	}
 
-
-
-
-	// ListenEndpoint ep;
-	// // ...
-	// // ...
-
-	// for (const ListenEndpoint& ep : serverData.endpoints) {
-	// 	if (/*TO DO*/) {
-	// 		throw (SemanticError(duplicateDirectiveArgument(dir.args[0], dir.line, dir.column)));
-	// 	}
-	// }
-	// serverData.endpoints.emplace_back(ep);
-	
+	_endpoints.emplace_back(ep);
+	serverData.endpoints.emplace_back(ep);
 }
 
 void Builder::setErrorPage(const Directive& dir, const CommonConfigData& commonData, ServerConfigData& serverData) const {
@@ -536,7 +589,7 @@ LocationConfig	Builder::buildLocation(ParseNode& node, CommonConfigData commonDa
 	return (LocationConfig(commonData, locationData, children));
 }
 
-void Builder::addServerPrimaryDirectives(ParseNode& node, CommonConfigData& commonData, ServerConfigData& serverData) const {
+void Builder::addServerPrimaryDirectives(ParseNode& node, CommonConfigData& commonData, ServerConfigData& serverData) {
 	for (std::vector<Directive>::iterator it = node.directives.begin(); it != node.directives.end(); ) {
 		switch (getDirectiveType(it->name))
 		{

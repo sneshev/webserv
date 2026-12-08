@@ -21,7 +21,8 @@ enum class DirectiveType {
 
 class Builder {
 	private:
-		std::vector<std::string> _locations;
+		std::vector<std::string>	_locations;
+		std::vector<ListenEndpoint>	_endpoints;
 
 		LocationConfig	buildLocation(ParseNode& node, CommonConfigData commonData, LocationConfigData locationData);
 
@@ -30,7 +31,7 @@ class Builder {
 		void	addLocationSecondaryDirectives(ParseNode& node, CommonConfigData& commonData, LocationConfigData& locationData) const;
 		void	addLocationTertiaryDirectives(const ParseNode& node, CommonConfigData& commonData, LocationConfigData& locationData) const;
 
-		void	addServerPrimaryDirectives(ParseNode& node, CommonConfigData& commonData, ServerConfigData& serverData) const;
+		void	addServerPrimaryDirectives(ParseNode& node, CommonConfigData& commonData, ServerConfigData& serverData);
 		void	addServerSecondaryDirectives(const ParseNode& node, CommonConfigData& commonData, ServerConfigData& serverData) const;
 
 		// Set common directives
@@ -40,7 +41,7 @@ class Builder {
 		void	setClientMaxBodySize(const Directive& dir, CommonConfigData& commonData) const;
 
 		// Set server directives
-		void	setEndpoint(const Directive& dir, ServerConfigData& serverData) const;
+		void	setEndpoint(const Directive& dir, ServerConfigData& serverData);
 		void	setErrorPage(const Directive& dir, const CommonConfigData& commonData, ServerConfigData& serverData) const;
 
 		// Set location  directives
@@ -52,6 +53,7 @@ class Builder {
 		// Other
 		std::string makePath(const Directive& dir, std::string arg) const;
 		bool	isDuplicateLocation(const std::string_view path) const;
+		bool	isDuplicateEndpoint(const ListenEndpoint& inEndPoint) const ;
 
 	public:
 		std::vector<ServerConfig> run(std::vector<ParseNode>& nodes);
