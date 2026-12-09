@@ -10,6 +10,8 @@
 #include <netinet/in.h>
 #include <sys/epoll.h>
 #include <exception>
+#include <string.h>
+#include <errno.h>
 
 #define ERROR -1
 #define MAX_CLIENTS 2
@@ -20,7 +22,7 @@
 extern volatile std::sig_atomic_t sigint;
 void handleSigint(int);
 
-struct clients
+struct Clients
 {
 	int fd;
 	std::string message;
@@ -35,14 +37,15 @@ class Server
 
 	private:
 		int server = -1;
-		std::vector<clients> clients;
+		std::vector<Clients> clients;
 		int epollFd = -1;
 
 		void setup();
 		void shutdown(int exitCode, int error);
-		void clientShutdown(struct clients& client);
+		void clientShutdown(Clients& client, int error);
 		void acceptClient();
-		void handleEpoll(int ready, struct epoll_events& events);
-		void receiveData(int client);
-		void sendData(int client);
-};
+		void handleEpoll(int ready, epoll_event* events);
+		Clients& findClient(int fd);
+		void receiveData(Clients& client);
+		void sendData(Clients& client);
+};git 

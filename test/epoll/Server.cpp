@@ -52,13 +52,13 @@ void Server::setup()
 		throw(std::runtime_error(strerror(errno)));
 	}
 	// SETUP EPOLL
-	epollFd = epoll_create1(EPOLL_CLOEXEC);
+	epollFd = epoll_create(1);
 	if (epollFd == ERROR) {
 		close(server);
 		throw(std::runtime_error(strerror(errno)));
 	}
 	// ADD SERVER TO EPOLL
-	struct epoll_events ev;
+	struct epoll_event ev;
 	ev.events = EPOLLIN;
 	ev.data.fd = server;
 	if (epoll_ctl(epollFd, EPOLL_CTL_ADD, server, &ev) == ERROR) {
@@ -70,12 +70,20 @@ void Server::setup()
 	std::cout << "Server is set up to listen.\n";
 }
 
-void Server::clientShutdown(struct clients& client)
+void Server::clientShutdown(Clients& client, int error)
 {
+	std::cout << "Client deleted: " << strerror(error) << "\n";
 	if (epoll_ctl(epollFd, EPOLL_CTL_DEL, client.fd, NULL) == ERROR)
 		shutdown(1, errno);
 	close(client.fd);
-	std::erase(clients, client.fd);
+	for (auto it = clients.begin(); it != clients.end(); ++it)
+	{
+	    if (it->fd == client.fd)
+	    {
+	        clients.erase(it);
+	        break;
+	    }
+	}
 }
 
 void Server::shutdown(int exitCode, int error)
@@ -84,12 +92,12 @@ void Server::shutdown(int exitCode, int error)
 		close(server);
 	if (epollFd > 0)
 		close(epollFd);
-	for (int i = 0; i < clients.size(); i++)
-		close(clients[i].fd);
+	for (auto it = clients.begin(); it < clients.end(); ++it)
+		close(it->fd);
 
 	std::cout << "Shutting down server with exitcode " << exitCode << "\n";
 	if (exitCode)
-		std::cerr << "Error: " << strerror(errno) << "\n";
+		std::cerr << "Error: " << strerror(error) << "\n";
 	std::exit(exitCode);
 }
 
@@ -110,28 +118,32 @@ void Server::acceptClient()
 	// ASSIGN CLIENT
 	clients.push_back({client, ""});
 	// ADD CLIENT TO EPOLL
-	struct epoll_event ev = {ev.events = EPOLLIN, ev.data.fd = client};
-	if (epoll.ctl(epollFd, EPOLL_CTL_ADD, client, &ev) == ERROR)
+	epoll_event ev;
+	ev.events = EPOLLIN;
+	ev.data.fd = client;
+	if (epoll_ctl(epollFd, EPOLL_CTL_ADD, client, &ev) == ERROR)
 		shutdown(1, errno);
 
 	std::cout << "==ACCEPTED NEW CLIENT==\n";
 }
 
-void Server::receiveData(struct clients& client)
+void Server::receiveData(Clients& client)
 {
 	char buf[4096];
 
 	ssize_t byteCount = recv(client.fd, buf, 4096, 0);
 	if (byteCount == CONNECTION_CLOSED) {
-		clientShutdown(client);
+		clientShutdown(client, errno);
 		return;
 	}
 	if (byteCount == ERROR) {
-		clientShutdown(client);
+		clientShutdown(client, errno);
 		return;
 	}
-	client.incoimng = std::string(buf, byteCount);
-	struct epoll_event ev = {ev.event = EPOLLOUT, ev.data.fd = client.fd};
+	client.message = std::string(buf, byteCount);
+	epoll_event ev;
+	ev.events = EPOLLOUT;
+	ev.data.fd = client.fd;
 	if (epoll_ctl(epollFd, EPOLL_CTL_MOD, client.fd, &ev) == ERROR)
 		shutdown(1, errno);
 }
@@ -147,9 +159,9 @@ std::string toUppercase(std::string& incoming)
 	return outgoing;
 }
 
-void Server::sendData(struct clients& client)
+void Server::sendData(Clients& client)
 {
-	std::string out = client.incoming;
+	std::string out = client.message;
 	out = toUppercase(out);
 
 	ssize_t byteCount = send(client.fd, out.c_str(), out.size(), 0);
@@ -161,31 +173,35 @@ void Server::sendData(struct clients& client)
 		clientShutdown(client, errno);
 		return;
 	}
-	struct epoll.event ev = {ev.event = EPOLLIN, ev.data.fd = client.fd};
+	struct epoll_event ev;
+	ev.events = EPOLLIN;
+	ev.data.fd = client.fd;
 	if (epoll_ctl(epollFd, EPOLL_CTL_MOD, client.fd, &ev) == ERROR)
 		shutdown(1, errno);
 }
 
-struct clients& Server::findClient(int fd)
+Clients& Server::findClient(int fd)
 {
-	for (int i = 0; i < clients.size(); i++)
+	std::vector<Clients>::iterator it;
+	for (it = clients.begin(); it != clients.end(); ++it)
 	{
-		if (fd == clients[i].fd)
-			return clients[i];
+		if (fd == it->fd)
+			return *it;
 	}
+	throw(std::runtime_error("No client found"));
 }
 
-void Server::handleEpoll(int ready, struct epoll_events& events)
+void Server::handleEpoll(int ready, struct epoll_event* events)
 {
 	for (int i = 0; i < ready; i++)
 	{
-		struct epoll_events& event = events[i];
-		struct clients& client = findClient(event.fd);
+		epoll_event& event = events[i];
+		Clients& client = findClient(event.data.fd);
 
 		if (event.events & EPOLLIN)
 		{
 			std::cout << "\n==RECEIVED EPOLLIN==\n";
-			if (event.fd == server)
+			if (event.data.fd == server)
 				acceptClient();
 			else
 				receiveData(client);
@@ -195,11 +211,15 @@ void Server::handleEpoll(int ready, struct epoll_events& events)
 			std::cout << "\n==RECEIVED EPOLLOUT==\n";
 			sendData(client);
 		}
-		else if (event.events & EPOLLERR || event.events & EPOLLHUP || event.events & EPOLLNVAL)
+		else if (event.events & EPOLLHUP)
+		{
+			std::cout << "\n==RECEIVE EPOLLHUP==\n";
+			clientShutdown(client, errno);
+		}
+		else if (event.events & EPOLLERR)
 		{
 			std::cout << "\n==RECEIVED EPOLL ERROR==\n";
-			std::cout << "-" << strerror(errno) << "-\n";
-			clientShutdown(client);
+			clientShutdown(client, errno);
 		}
 	}
 }
@@ -212,7 +232,7 @@ void handleSigint(int)
 
 void Server::run()
 {
-	struct epoll_events events[MAX_EVENTS];
+	struct epoll_event events[MAX_EVENTS];
 	while (1)
 	{
 		int ready = epoll_wait(epollFd, events, MAX_EVENTS, -1);
@@ -221,6 +241,6 @@ void Server::run()
 				shutdown(0, 0);
 			shutdown(1, errno);
 		}
-		handleEpoll(events);
+		handleEpoll(ready, events);
 	}
 }
