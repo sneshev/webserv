@@ -412,7 +412,7 @@ static bool isValidIPV6(std::string_view s, std::string& inHost) {
 
 static bool isValidHost(std::string_view s, std::string& host) {
 	if (s.empty()) {
-		return (false);
+		return (true);
 	}
 	else if (s == "localhost") {
 		host = "localhost";
@@ -460,8 +460,10 @@ void Builder::setEndpoint(const Directive& dir, ServerConfigData& serverData) {
 	std::string rawHost, rawPort; 
 
 	std::size_t separator = arg.rfind(':');
-	if (separator == std::string::npos) {
-		rawHost = "0.0.0.0";
+	if (separator == 0)
+		throw(SemanticError(badArg(dir.name, dir.line, dir.column)));
+	else if (separator == std::string::npos) {
+		rawHost = "";
 		rawPort = arg;
 	} else {
 		rawHost = arg.substr(0, separator);
