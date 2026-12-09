@@ -2,8 +2,8 @@ NAME = webserv
  
 FLAGS = -Wall -Wextra -Werror -g3 -O0 -MMD -MP -std=c++17 -DPROJECT_DIR=\"$(CURDIR)\"
 
-SRCS = $(wildcard src/*.cpp)
-OBJS = $(SRCS:src/%.cpp=obj/%.o)
+SRCS = $(shell find src -type f -name '*.cpp')
+OBJS = $(patsubst src/%.cpp,obj/%.o,$(SRCS))
 DEPS = $(OBJS:.o=.d)
 
 
@@ -14,6 +14,7 @@ $(NAME): $(OBJS)
 	c++ $(FLAGS) $(OBJS) -o $(NAME)
 
 obj/%.o: src/%.cpp | obj
+	@mkdir -p $(dir $@)
 	c++ $(FLAGS) -I inc -c $< -o $@
 
 obj:

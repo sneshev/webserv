@@ -1,4 +1,4 @@
-#include "../inc/CommonConfig.hpp"
+#include "CommonConfig.hpp"
 
 CommonConfig::CommonConfig(const CommonConfigData& inData)
 	: _root(inData.root), 

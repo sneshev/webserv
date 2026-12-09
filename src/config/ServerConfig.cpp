@@ -1,4 +1,4 @@
-#include "../inc/ServerConfig.hpp"
+#include "ServerConfig.hpp"
 
 ServerConfig::ServerConfig(const CommonConfigData& inCommonData, const ServerConfigData& inServerData, const std::vector<LocationConfig> inLocations) 
 	: CommonConfig(inCommonData),

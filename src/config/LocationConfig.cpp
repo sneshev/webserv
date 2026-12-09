@@ -1,4 +1,4 @@
-#include "../inc/LocationConfig.hpp"
+#include "LocationConfig.hpp"
 
 LocationConfig::LocationConfig(const CommonConfigData& inCommonData, const LocationConfigData& inLocationData, const std::vector<LocationConfig>& inLocations)
 	: CommonConfig(inCommonData),

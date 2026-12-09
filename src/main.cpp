@@ -1,9 +1,8 @@
 #include "webserv.hpp"
-#include "../inc/ServerConfig.hpp"
-#include "../inc/Lexer.hpp"
-#include "../inc/Builder.hpp"
-#include "../inc/Parser.hpp"
-
+#include "ServerConfig.hpp"
+#include "Lexer.hpp"
+#include "Builder.hpp"
+#include "Parser.hpp"
 
 int main(int argc, char *argv[]) {
 	const char *file;
