@@ -82,6 +82,9 @@ static bool isValidUint8t(std::string_view s, std::uint8_t& inUint) {
 	return (true);
 }
 
+static bool stringEndsWith(std::string_view s1, std::string_view s2) {
+	return (s1.size() >= s2.size() && s1.substr(s1.size() - s2.size()) == s2);
+}
 
 static bool stringStartsWith(std::string_view s1, std::string_view s2) {
 	return (s1.size() >= s2.size() && s1.substr(0, s2.size()) == s2);
@@ -301,15 +304,9 @@ void Builder::setClientMaxBodySize(const Directive& dir, CommonConfigData& commo
 	commonData.clientMaxBodySize = value * multiplier;
 }
 
-static bool isValidIPV6(std::string_view s, std::string& host) {
-	(void)s;
-	(void)host;
-	return (false);
-}
-
 static bool isValidIPV4(std::string_view s) {
 	std::uint8_t u = 0;
-
+	
 	for (int i = 3; i > 0; --i) {
 		std::size_t pos = s.find('.');
 		if (pos == std::string_view::npos)
@@ -317,10 +314,99 @@ static bool isValidIPV4(std::string_view s) {
 
 		if (!isValidUint8t(s.substr(0, pos), u))
 			return (false);
+		if (s[0] == '0' && u != 0)
+			return (false);
 		s.remove_prefix(pos + 1);
 	}
 	if (!isValidUint8t(s, u))
 		return (false);
+	return (true);
+}
+
+static bool isHexadecimal(char c) {
+	return (isxdigit(static_cast<unsigned char>(c)));
+}
+
+static bool isValidHextet(std::string_view s) {
+	if (s.empty() || !isHexadecimal(s[0]))
+		return (false);
+
+	s.remove_prefix(1);
+	for (int i = 0; i < 3; ++i) {
+		if (s.empty() || s[0] == ':')
+			return (true);
+		if (!isHexadecimal(s[0]))
+			return (false);
+		s.remove_prefix(1);
+	}
+	return (s.empty() || s[0] == ':');
+}
+
+// returns true if next separator is :: (has compression)
+static bool skipToNextHextet(std::string_view& s) {
+	bool hasCompression = false;
+	std::size_t separator = s.find(':');
+	if (separator == std::string_view::npos) {
+		s = std::string_view("");
+		return (false);
+	}
+	if (s[separator + 1] == ':') {
+		separator += 1;
+		hasCompression = true;
+	}
+	s.remove_prefix(separator + 1);
+	return (hasCompression);
+}
+
+static bool isValidIPV6(std::string_view s, std::string& inHost) {
+	if (s[0] != '[' || s[s.size() - 1] != ']')
+		return (false);
+	s.remove_prefix(1);
+	s.remove_suffix(1);
+	inHost = s;
+
+	bool hadCompression = false;
+	std::size_t hextetCount = 0;
+	std::size_t lastSeparator = s.rfind(':');
+	if (isValidIPV4(s.substr(lastSeparator + 1))) {
+		s.remove_suffix(s.size() - lastSeparator - 1);
+		hextetCount += 2;
+		if (stringEndsWith(s, ":") && !stringEndsWith(s, "::"))
+			s.remove_suffix(1);
+	}
+
+	if (s == "::") {
+		return (true);
+	}
+	else if (stringStartsWith(s, "::")) {
+		hadCompression = true;
+		s.remove_prefix(2);
+		hextetCount += 1;
+	}
+	else if (stringEndsWith(s, "::")) {
+		hadCompression = true;
+		s.remove_suffix(2);
+		hextetCount += 1;
+	}
+
+	if (*(s.rbegin()) == ':')
+		return (false);
+
+	while (!s.empty() && hextetCount++ < 8) {
+		if (!isValidHextet(s))
+			return (false);
+		if (skipToNextHextet(s) == true) {
+			if (hadCompression)
+				return (false);
+			hadCompression = true;
+			hextetCount += 1;
+		}
+	}
+	if (!s.empty())
+		return (false);
+	else if ((hadCompression == false && hextetCount != 8))
+		return (false);
+
 	return (true);
 }
 
