@@ -15,7 +15,7 @@ $(NAME): $(OBJS)
 
 obj/%.o: src/%.cpp | obj
 	@mkdir -p $(dir $@)
-	c++ $(FLAGS) -I inc -c $< -o $@
+	c++ $(FLAGS) -Iinc -Iinc/config -c $< -o $@
 
 obj:
 	@mkdir -p obj
