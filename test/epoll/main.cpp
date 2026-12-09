@@ -1,5 +1,6 @@
 #include "Server.hpp"
 
+// DOESNT REALLY WORK
 int main()
 {
 	try

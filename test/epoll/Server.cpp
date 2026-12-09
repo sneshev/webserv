@@ -80,8 +80,9 @@ void Server::clientShutdown(Clients& client, int error)
 	{
 	    if (it->fd == client.fd)
 	    {
-	        clients.erase(it);
-	        break;
+	        std::swap(*it, clients.back());
+			clients.pop_back();
+	        return;
 	    }
 	}
 }
@@ -196,7 +197,6 @@ void Server::handleEpoll(int ready, struct epoll_event* events)
 	for (int i = 0; i < ready; i++)
 	{
 		epoll_event& event = events[i];
-		Clients& client = findClient(event.data.fd);
 
 		if (event.events & EPOLLIN)
 		{
@@ -204,22 +204,22 @@ void Server::handleEpoll(int ready, struct epoll_event* events)
 			if (event.data.fd == server)
 				acceptClient();
 			else
-				receiveData(client);
+				receiveData(clients[i]);
 		}
 		else if (event.events & EPOLLOUT)
 		{
 			std::cout << "\n==RECEIVED EPOLLOUT==\n";
-			sendData(client);
+			sendData(clients[i]);
 		}
 		else if (event.events & EPOLLHUP)
 		{
 			std::cout << "\n==RECEIVE EPOLLHUP==\n";
-			clientShutdown(client, errno);
+			clientShutdown(clients[i], errno);
 		}
 		else if (event.events & EPOLLERR)
 		{
 			std::cout << "\n==RECEIVED EPOLL ERROR==\n";
-			clientShutdown(client, errno);
+			clientShutdown(clients[i], errno);
 		}
 	}
 }
