@@ -14,9 +14,9 @@
 #include <csignal>
 
 #define ERROR -1
-#define SERVER 3
-#define CLIENTS 3
-#define MYPOLL 4
+#define SERVER 2
+#define CLIENTS 2
+#define MYPOLL 3
 #define CONNECTION_CLOSED 0
 // #define IPV4 AF_INET
 #define IPV4 PF_INET
