@@ -48,4 +48,4 @@ class Server
 		Clients& findClient(int fd);
 		void receiveData(Clients& client);
 		void sendData(Clients& client);
-};git 
+};
