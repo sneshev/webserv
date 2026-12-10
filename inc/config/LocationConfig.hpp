@@ -36,8 +36,9 @@ class LocationConfig : public CommonConfig {
 	public:
 		LocationConfig(const CommonConfigData& inCommonData, const LocationConfigData& inLocationData, const std::vector<LocationConfig>& inLocations);
 
-		const std::set<std::string>& getAllowedMethods() const;
-		bool						 isMethodAllowed(const std::string& method) const;
+		const std::vector<LocationConfig>&	getLocations() const;
+		const std::set<std::string>& 		getAllowedMethods() const;
+		bool						 		isMethodAllowed(const std::string& method) const;
 
 		const std::string&	getPath() const;
 		bool				hasRedirectCode() const;

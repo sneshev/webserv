@@ -1,4 +1,6 @@
 #include "Builder.hpp"
+#include "StringUtils.hpp"
+using namespace StringUtils;
 #include <string_view>
 #include <charconv>
 #include <limits>
@@ -80,14 +82,6 @@ static bool isValidUint8t(std::string_view s, std::uint8_t& inUint) {
 	}
 	inUint = static_cast<uint8_t>(v);
 	return (true);
-}
-
-static bool stringEndsWith(std::string_view s1, std::string_view s2) {
-	return (s1.size() >= s2.size() && s1.substr(s1.size() - s2.size()) == s2);
-}
-
-static bool stringStartsWith(std::string_view s1, std::string_view s2) {
-	return (s1.size() >= s2.size() && s1.substr(0, s2.size()) == s2);
 }
 
 static DirectiveType getDirectiveType(const std::string& name) {

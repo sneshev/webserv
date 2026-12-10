@@ -2,6 +2,7 @@
 #include "Lexer.hpp"
 #include "Builder.hpp"
 #include "Parser.hpp"
+#include "Router.hpp"
 
 int main(int argc, char *argv[]) {
 	const char *file;
@@ -10,5 +11,18 @@ int main(int argc, char *argv[]) {
 	
 	for (std::vector<ServerConfig>::iterator it = servers.begin(); it != servers.end(); ++it) {
 		it->print();
+	}
+
+
+
+
+
+
+	std::string path = "/images/icons";
+	const LocationConfig *location = Router::findMatchingLocation(path, servers[0]);
+	if (location == nullptr)
+		std::cout << nullptr << std::endl;
+	else {
+		std::cout << location->getPath() << std::endl;
 	}
 }

@@ -36,6 +36,10 @@ std::uint16_t LocationConfig::getRedirectCode() const {
 // 	return (_redirectTarget);	
 // }
 
+const std::vector<LocationConfig>& LocationConfig::getLocations() const {
+	return (_locations);
+}
+
 bool LocationConfig::canUpload() const {
 	return (isMethodAllowed("POST") && !_uploadPath.empty());
 }
