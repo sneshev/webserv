@@ -13,21 +13,17 @@
 #include <string.h>
 #include <errno.h>
 #include <utility>
+#include <unordered_map>
 
 #define ERROR -1
 #define MAX_CLIENTS 2
 #define MAX_EVENTS 1024
 #define CONNECTION_CLOSED 0
-#define IPV4 PF_INET
+#define IPV4 AF_INET
+// #define IPV4 PF_INET
 
 extern volatile std::sig_atomic_t sigint;
 void handleSigint(int);
-
-struct Clients
-{
-	int fd;
-	std::string message;
-};
 
 class Server
 {
@@ -38,15 +34,17 @@ class Server
 
 	private:
 		int server = -1;
-		std::vector<Clients> clients;
+		std::unordered_map<int, std::string> clients;
 		int epollFd = -1;
 
 		void setup();
 		void shutdown(int exitCode, int error);
-		void clientShutdown(Clients& client, int error);
+		void clientShutdown(int client);
 		void acceptClient();
 		void handleEpoll(int ready, epoll_event* events);
-		Clients& findClient(int fd);
-		void receiveData(Clients& client);
-		void sendData(Clients& client);
+		void receiveData(int client);
+		void sendData(int client);
 };
+
+epoll_event createEvent(uint32_t events, int fd);
+std::string toUppercase(std::string& incoming);
