@@ -6,13 +6,14 @@
 /*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/03 15:14:12 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/07 18:38:37 by yaepark          ###   ########.fr       */
+/*   Updated: 2026/12/10 19:11:35 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "http/HttpRequestParser.hpp"
 #include <sstream>
 #include <iostream>
+#include <algorithm>
 
 HttpRequestParser::HttpRequestParser()
 {
@@ -133,11 +134,86 @@ bool isValidHeaderName(const std::string& headerName)
 // ! NOT FINISHED
 bool isValidIPv6(const std::string& hostname)
 {
+
+	if (hostname.empty())
+		return (false);
+
+	std::string validChar = "0123456789abcdefABCDEF:";
+	for (char h: hostname)
+	{
+		if (validChar.find(h) == std::string::npos)
+			return (false);
+	}
+
+	if (hostname.at(0) == ':' && hostname.substr(0, 2) != "::")
+        return (false);
+
+    if (hostname.at(hostname.size() - 1) == ':' &&
+        hostname.substr(hostname.size() - 2) != "::")
+        return (false);
+
+
+	int countDoubleColon = 0;
+	size_t i = 0;
+	while (( i = hostname.find("::", i)) != std::string::npos)
+	{
+		countDoubleColon++;
+		i += 2;
+	}
+
+	if (countDoubleColon > 1)
+		return (false); // more than one "::" is not allowed
+
+	int countGroups = 0;
+	std::stringstream ss(hostname);
+	std::string group;
+	while (std::getline(ss, group, ':')) //groups are separated by colons
+	{
+		if (group.empty())
+			continue;
+		if (group.size() > 4)
+			return (false); // each group must have at most 4 hex digits
+		countGroups++;
+
+	}
+	if (countDoubleColon == 0 && countGroups != 8)
+		return (false); // without "::", there must be exactly 8 groups
+	if (countDoubleColon == 1 && countGroups >= 8)
+		return (false); // with "::", there must be fewer than 8 explicit groups (:: replaces a group of zeros)
 	return (true);
 }
 // ! NOT FINISHED
 bool isValidIPv4(const std::string& hostname)
 {
+	if (hostname.empty())
+		return (false);
+
+	std::string validChar = "0123456789.";
+	for (char h: hostname)
+	{
+		if (validChar.find(h) == std::string::npos)
+			return (false);
+	}
+
+	std::stringstream ss(hostname);
+	std::string group;
+	int countGroups = 0;
+
+	while (std::getline(ss, group, '.'))
+	{
+		if (group.empty() || group.size() > 3)
+			return (false);
+		if (group.size() > 1 && group[0] == '0')
+    		return (false);
+		int value = 0;
+		for (char g : group)
+			value = value * 10 + (g - '0');
+		if (value > 255)
+			return (false);
+		countGroups++;
+	}
+	if (countGroups != 4)
+		return (false); // IPv4 must have exactly 4 groups
 	return (true);
 }
 bool isValidPort(const std::string& port)
@@ -162,6 +238,8 @@ bool isValidPort(const std::string& port)
 // ! NOT FINISHED
 bool isValidHostname(const std::string& hostname)
 {
+
+
 	return (true);
 }
 
