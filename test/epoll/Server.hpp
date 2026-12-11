@@ -38,10 +38,10 @@ class Server
 		int epollFd = -1;
 
 		void setup();
-		void shutdown(int exitCode, int error);
+		void shutdown(int error);
 		void clientShutdown(int client);
 		void acceptClient();
-		void handleEpoll(int ready, epoll_event* events);
+		bool handleEpoll(int ready, epoll_event* events);
 		void receiveData(int client);
 		void sendData(int client);
 };

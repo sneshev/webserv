@@ -13,4 +13,6 @@ int main()
 		std::cerr << e.what() << '\n';
 		return 1;
 	}
+	std::cout << "Exiting program nicely\n";
+	return 0;
 }

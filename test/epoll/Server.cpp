@@ -15,7 +15,12 @@ Server::Server()
 
 Server::~Server()
 {
-	shutdown(0, 0);
+	if (server > 0)
+		close(server);
+	if (epollFd > 0)
+		close(epollFd);
+	for (auto it = clients.begin(); it != clients.end(); ++it)
+		close(it->first);
 }
 
 void Server::setup()
@@ -64,12 +69,19 @@ void Server::setup()
 		close(epollFd);
 		throw(std::runtime_error(strerror(errno)));
 	}
+	epoll_event stdin_ev = createEvent(EPOLLIN, STDIN_FILENO);
+	if (epoll_ctl(epollFd, EPOLL_CTL_ADD, STDIN_FILENO, &stdin_ev) == ERROR) {
+		close(server);
+		close(epollFd);
+		throw(std::runtime_error(strerror(errno)));
+	}
 
 	std::cout << "Server is set up to listen.\n";
 }
 
 void Server::clientShutdown(int client)
 {
+	std::cout << "\n==CLOSING CLIENT== with fd " << client << "\n";
 	close(client);
 	clients.erase(client);
 	
@@ -78,11 +90,11 @@ void Server::clientShutdown(int client)
 	{
 		epoll_event ev = createEvent(EPOLLIN, server);
 		if (epoll_ctl(epollFd, EPOLL_CTL_MOD, server, &ev) == ERROR)
-			shutdown(1, errno);
+			shutdown(errno);
 	}
 }
 
-void Server::shutdown(int exitCode, int error)
+void Server::shutdown(int error)
 {
 	if (server > 0)
 		close(server);
@@ -91,10 +103,8 @@ void Server::shutdown(int exitCode, int error)
 	for (auto it = clients.begin(); it != clients.end(); ++it)
 		close(it->first);
 
-	std::cout << "Shutting down server with exitcode " << exitCode << "\n";
-	if (exitCode)
-		std::cerr << "Error: " << strerror(error) << "\n";
-	std::exit(exitCode);
+	std::cerr << "Error: " << strerror(error) << "\n";
+	throw(std::runtime_error(strerror(errno)));
 }
 
 void Server::acceptClient()
@@ -103,24 +113,24 @@ void Server::acceptClient()
 		std::cerr << "==TOO MANY CLIENTS==\n";
 		epoll_event ev = createEvent(0, server);
 		if (epoll_ctl(epollFd, EPOLL_CTL_MOD, server, &ev) == ERROR)
-			shutdown(1, errno);
+			shutdown(errno);
 		return;
 	}
 	// CREATE CLIENT SOCKET
 	int client = accept(server, nullptr, nullptr);
 	if (client == ERROR)
-		shutdown(1, errno);
+		shutdown(errno);
 	// SETUP SOCKET
 	if (fcntl(client, F_SETFL, O_NONBLOCK) == ERROR)
-		shutdown(1, errno);
+		shutdown(errno);
 	// ADD CLIENT TO SERVER
 	clients[client] = "";
 	// ADD CLIENT TO EPOLL
 	epoll_event ev = createEvent(EPOLLIN, client);
 	if (epoll_ctl(epollFd, EPOLL_CTL_ADD, client, &ev) == ERROR)
-		shutdown(1, errno);
+		shutdown(errno);
 
-	std::cout << "==ACCEPTED NEW CLIENT==\n";
+	std::cout << "==ACCEPTED NEW CLIENT==" << "with fd " << client << "\n";
 }
 
 void Server::receiveData(int client)
@@ -135,11 +145,12 @@ void Server::receiveData(int client)
 	if (byteCount == ERROR) {
 		clientShutdown(client);
 		return;
-	}
+	}	
 	clients[client] = std::string(buf, byteCount);
 	epoll_event ev = createEvent(EPOLLOUT, client);
 	if (epoll_ctl(epollFd, EPOLL_CTL_MOD, client, &ev) == ERROR)
-		shutdown(1, errno);
+		shutdown(errno);
+	std::cout << "Message: " << clients[client] << "\n";
 }
 
 std::string toUppercase(std::string& incoming)
@@ -170,18 +181,25 @@ void Server::sendData(int client)
 	struct epoll_event ev = createEvent(EPOLLIN, client);
 
 	if (epoll_ctl(epollFd, EPOLL_CTL_MOD, client, &ev) == ERROR)
-		shutdown(1, errno);
+		shutdown(errno);
 }
 
 // IT DOESNT HANDLE MULTIPLE RETURNED EVENTS, IT SHOULD
-void Server::handleEpoll(int ready, epoll_event* events)
+bool Server::handleEpoll(int ready, epoll_event* events)
 {
 	for (int i = 0; i < ready; i++)
 	{
 		epoll_event& event = events[i];
 
-		if (event.events & EPOLLIN && event.data.fd == server)
-		{
+		if (event.events & EPOLLIN && event.data.fd == STDIN_FILENO) {
+			std::string message;
+			std::getline(std::cin, message);
+			if (message != "QUIT")
+				continue;
+			std::cout << "\n==RECEIVED MESSAGE TO CLOSE THE SERVER==\n";
+			return false;
+		}
+		if (event.events & EPOLLIN && event.data.fd == server) {
 			std::cout << "\n==RECEIVED INCOMING CLIENT==\n";
 			acceptClient();
 			continue;
@@ -209,6 +227,7 @@ void Server::handleEpoll(int ready, epoll_event* events)
 			clientShutdown(client);
 		}
 	}
+	return true;
 }
 
 epoll_event createEvent(uint32_t events, int fd)
@@ -220,23 +239,15 @@ epoll_event createEvent(uint32_t events, int fd)
 	return ev;
 }
 
-volatile std::sig_atomic_t sigint = 0;
-void handleSigint(int)
-{
-	sigint = 1;
-}
-
 void Server::run()
 {
 	struct epoll_event events[MAX_EVENTS];
 	while (1)
 	{
 		int ready = epoll_wait(epollFd, events, MAX_EVENTS, -1);
-		if (ready == ERROR) {
-			if (sigint)
-				shutdown(0, 0);
-			shutdown(1, errno);
-		}
-		handleEpoll(ready, events);
+		if (ready == ERROR)
+			shutdown(errno);
+		if (!handleEpoll(ready, events))
+			break;
 	}
 }
