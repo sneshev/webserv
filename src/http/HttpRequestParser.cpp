@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/12/03 15:14:12 by yaepark       #+#    #+#                 */
-/*   Updated: 2026/12/11 14:45:56 by yaepark       ########   odam.nl         */
+/*   Updated: 2026/12/11 14:47:33 by yaepark       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -476,7 +476,7 @@ eParseResult HttpRequestParser::parseTransferEncoding(HttpRequest &tmp,
 	{
 		_errorStatusCode = STATUS_BAD_REQUEST;
 		return (PARSE_ERROR);
-	}
+	} // ! suuport case-insensitivity 
 	for (const auto& t :tokens)
 	{
 			if (!isValidTransferEncodingToken(t))
