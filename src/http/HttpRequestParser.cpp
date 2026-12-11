@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/12/03 15:14:12 by yaepark       #+#    #+#                 */
-/*   Updated: 2026/12/11 14:47:33 by yaepark       ########   odam.nl         */
+/*   Updated: 2026/12/11 15:19:29 by yaepark       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -417,7 +417,6 @@ bool HttpRequestParser::isValidTransferEncodingToken(const std::string& token)
 	if (token.empty())
 		return (false);
 	std::vector<std::string> unsupported = {"gzip", "deflate", "compress"};
-	size_t pos;
 	std::string lowerToken = toLowerCaseStr(token);
 	for (const std::string& u : unsupported)
 	{
@@ -437,53 +436,52 @@ bool HttpRequestParser::isValidTransferEncodingToken(const std::string& token)
 }
 
 //! NEED TO FINISH
-eParseResult HttpRequestParser::parseTransferEncoding(HttpRequest &tmp,
-	const VectorPairString& transferEncodingHeaders,
-	size_t& parsedBytes)
-{
-
-	std::stringstream valueStream;
-	std::vector<std::string> tokens;
-	std::string tokenStr;
-	for (const auto& t : transferEncodingHeaders)
-	{
-		valueStream.clear(); // clear error flags from stream
-		valueStream.str(t.second);
-		if (t.second.empty())
-		{
-			_errorStatusCode = STATUS_BAD_REQUEST;
-			return (PARSE_ERROR);
-		}
-		if (t.second.at(0) == ',' || t.second.at(t.second.size() - 1) == ',')
-		{
-			_errorStatusCode = STATUS_BAD_REQUEST;
-			return (PARSE_ERROR);
-		}
-		size_t i = 0;
-		while (std::getline(valueStream, tokenStr, ','))
-		{
-			tokenStr = trimString(tokenStr, " \t"); // trim leading and trailing whitespace
-			if (tokenStr.empty())
-			{
-				_errorStatusCode = STATUS_BAD_REQUEST;
-				return (PARSE_ERROR);
-			}
-			tokens.push_back(tokenStr);
-			i++;
-		};
-	}
-	if (toLowerCaseStr(tokens.back()) != "chunked" || std::count(tokens.begin(), tokens.end(), "chunked") > 1)
-	{
-		_errorStatusCode = STATUS_BAD_REQUEST;
-		return (PARSE_ERROR);
-	} // ! suuport case-insensitivity 
-	for (const auto& t :tokens)
-	{
-			if (!isValidTransferEncodingToken(t))
-				return (PARSE_ERROR);
-	}
-	return (PARSE_SUCCESS);
-}
+// eParseResult HttpRequestParser::parseTransferEncoding(HttpRequest &tmp,
+// 	const VectorPairString& transferEncodingHeaders,
+// 	size_t& parsedBytes)
+// {
+// 	std::stringstream valueStream;
+// 	std::vector<std::string> tokens;
+// 	std::string tokenStr;
+// 	for (const auto& t : transferEncodingHeaders)
+// 	{
+// 		valueStream.clear(); // clear error flags from stream
+// 		valueStream.str(t.second);
+// 		if (t.second.empty())
+// 		{
+// 			_errorStatusCode = STATUS_BAD_REQUEST;
+// 			return (PARSE_ERROR);
+// 		}
+// 		if (t.second.at(0) == ',' || t.second.at(t.second.size() - 1) == ',')
+// 		{
+// 			_errorStatusCode = STATUS_BAD_REQUEST;
+// 			return (PARSE_ERROR);
+// 		}
+// 		size_t i = 0;
+// 		while (std::getline(valueStream, tokenStr, ','))
+// 		{
+// 			tokenStr = trimString(tokenStr, " \t"); // trim leading and trailing whitespace
+// 			if (tokenStr.empty())
+// 			{
+// 				_errorStatusCode = STATUS_BAD_REQUEST;
+// 				return (PARSE_ERROR);
+// 			}
+// 			tokens.push_back(tokenStr);
+// 			i++;
+// 		};
+// 	}
+// 	if (toLowerCaseStr(tokens.back()) != "chunked" || std::count(tokens.begin(), tokens.end(), "chunked") > 1)
+// 	{
+// 		_errorStatusCode = STATUS_BAD_REQUEST;
+// 		return (PARSE_ERROR);
+// 	} // ! suuport case-insensitivity
+// 	for (const auto& t :tokens)
+// 	{
+// 			if (!isValidTransferEncodingToken(t))
+// 				return (PARSE_ERROR);
+// 	}
+// 	return (PARSE_SUCCESS);
+// }
 
 eParseResult HttpRequestParser::parseContentLength(HttpRequest &tmp,
 	const VectorPairString& contentLengthHeaders,
@@ -537,8 +535,8 @@ eParseResult HttpRequestParser::parseRequestBody(HttpRequest& tmp, size_t& parse
 		_errorStatusCode = STATUS_BAD_REQUEST;
 		return (PARSE_ERROR);
 	}
-	if (!transferEncodingHeaders.empty())
-		return (parseTransferEncoding(tmp, transferEncodingHeaders, parsedBytes));
+	// if (!transferEncodingHeaders.empty())
+	// 	return (parseTransferEncoding(tmp, transferEncodingHeaders, parsedBytes));
 	if (!contentLengthHeaders.empty())
 		return (parseContentLength(tmp, contentLengthHeaders, parsedBytes));
 	return (PARSE_SUCCESS); // if no body, the request is still valid
