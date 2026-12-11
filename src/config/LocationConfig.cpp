@@ -1,38 +1,15 @@
-#include "config/LocationConfig.hpp"
+#include "LocationConfig.hpp"
 
-LocationConfig::LocationConfig()
-	: CommonConfig(), _redirectCode(0)
+LocationConfig::LocationConfig(const CommonConfigData& inCommonData, const LocationConfigData& inLocationData, const std::vector<LocationConfig>& inLocations)
+	: CommonConfig(inCommonData),
+		_allowedMethods(inLocationData.allowedMethods),
+		_path(inLocationData.path),
+		_uploadPath(inLocationData.uploadPath),
+		_redirectCode(inLocationData.redirectCode),
+		_redirectTarget(inLocationData.redirectTarget),
+		_locations(inLocations)
 { }
 
-LocationConfig::LocationConfig(const std::string& path)
-	: CommonConfig(), _path(path), _redirectCode(0)
-{ }
-
-
-LocationConfig::LocationConfig(const CommonConfig& defaults)
-	: CommonConfig(defaults), _redirectCode(0)
-{ }
-
-LocationConfig::~LocationConfig() {
-
-}
-
-LocationConfig& LocationConfig::operator= (const LocationConfig& other) {
-	if (this != &other) {
-		CommonConfig::operator=(other);
-		_allowedMethods = other._allowedMethods;
-		_path = other._path;
-		_uploadPath = other._uploadPath;
-		_redirectCode = other._redirectCode;
-		_redirectTarget = other._redirectTarget;
-	}
-	return (*this);
-}
-
-LocationConfig::LocationConfig(const LocationConfig& other) : CommonConfig()
-{
-	*this = other;
-}
 
 
 const std::set<std::string>& LocationConfig::getAllowedMethods() const {
@@ -55,56 +32,47 @@ std::uint16_t LocationConfig::getRedirectCode() const {
 	return (_redirectCode);
 }
 
-const std::string& LocationConfig::getRedirectTarget() const {
-	return (_redirectTarget);
+// const std::string& LocationConfig::getRedirectTarget() const {
+// 	return (_redirectTarget);	
+// }
+
+const std::vector<LocationConfig>& LocationConfig::getLocations() const {
+	return (_locations);
 }
 
 bool LocationConfig::canUpload() const {
 	return (isMethodAllowed("POST") && !_uploadPath.empty());
 }
 
-const std::string& LocationConfig::getUploadPath() const {
+const std::filesystem::path& LocationConfig::getUploadPath() const {
 	return (_uploadPath);
 }
 
-
-void LocationConfig::setAllowedMethods(const std::set<std::string>& methods) {
-	_allowedMethods = methods;
+static std::string printDepth(size_t depth) {
+	while (depth-- > 0)
+		std::cout << "	";
+	return ("");
 }
 
-void LocationConfig::addAllowedMethod(const std::string& method) {
-	_allowedMethods.insert(method);
-}
-
-void LocationConfig::setPath(const std::string& path) {
-	_path = path;
-}
-
-void LocationConfig::setUploadPath(const std::string& uploadPath) {
-	_uploadPath = uploadPath;
-}
-
-void LocationConfig::setRedirectCode(std::uint16_t code) {
-	_redirectCode = code;
-}
-
-void LocationConfig::setRedirectTarget(const std::string& target) {
-	_redirectTarget = target;
-}
-
-void LocationConfig::print() {
-	std::cout << "Printing Location \"" << _path << "\"\n";
+void LocationConfig::print(size_t depth) {
+	std::cout << printDepth(depth) << BRR_Cyan << "Location " << BRR_Blue << "\"" << _path << "\"\n" << BRR_Reset;
 	if (!_redirectCode) {
-		std::cout << "allowed methods: "; for (std::set<std::string>::iterator it = _allowedMethods.begin(); it != _allowedMethods.end(); ++it) {std::cout << *it << " "; }; std::cout << "\n";
-		std::cout << "root: " << _root << "\n";
-		std::cout << "index: " << (_index.empty() ? "none" : _index) << "\n";
-		std::cout << "autoindex: " << (_autoIndex ? "on" : "off") << "\n";
-		std::cout << "client max body size: " << _clientMaxBodySize << "\n";
+		std::cout << printDepth(depth) << BRR_Green << "allowed methods: " << BRR_Reset; for (std::set<std::string>::iterator it = _allowedMethods.begin(); it != _allowedMethods.end(); ++it) {std::cout << *it << " "; }; std::cout << "\n";
+		std::cout << printDepth(depth) << BRR_Green << "root: " << BRR_Reset << _root << "\n";
+		std::cout << printDepth(depth) << BRR_Green << "index: " << BRR_Reset << (_index.empty() ? "none" : _index) << "\n";
+		std::cout << printDepth(depth) << BRR_Green << "autoindex: " << BRR_Reset << (_autoIndex ? "on" : "off") << "\n";
+		std::cout << printDepth(depth) << BRR_Green << "client max body size: " << BRR_Reset << _clientMaxBodySize << " bytes\n";
 		if (!_uploadPath.empty())
-			std::cout << "upload path: " << _uploadPath << "\n";
+			std::cout << printDepth(depth) << BRR_Green << "upload path: " << BRR_Reset << _uploadPath << "\n";
 	}
 	else {
-		std::cout << "redirect code: " << _redirectCode << "\n";
-		std::cout << "redirect target: " << _redirectTarget << "\n";
+		std::cout << printDepth(depth) << BRR_Green << "redirect code: " << BRR_Reset << _redirectCode << "\n";
+		std::cout << printDepth(depth) << BRR_Green << "redirect target: " << BRR_Reset << _redirectTarget << "\n";
+	}
+	if (!_locations.empty()) {
+		for (std::vector<LocationConfig>::iterator it = _locations.begin(); it != _locations.end(); ++it) {
+			std::cout << "\n";
+			it->print(depth + 1);
+		}
 	}
 }
