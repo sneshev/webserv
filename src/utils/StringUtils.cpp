@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   StringUtils.cpp                                    :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/11/25 14:53:51 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/01 14:42:41 by yaepark          ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   StringUtils.cpp                                    :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/11/25 14:53:51 by yaepark       #+#    #+#                 */
+/*   Updated: 2026/12/11 14:08:49 by yaepark       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -62,3 +62,11 @@ std::string toTitleCaseStr(const std::string& str)
 	return (result);
 }
 
+std::string trimString(const std::string& str, const std::string& trimChars)
+{
+	size_t start = str.find_first_not_of(trimChars);
+	if (start == std::string::npos)
+		return ("");
+	size_t end = str.find_last_not_of(trimChars);
+	return (str.substr(start, end - start + 1));
+}

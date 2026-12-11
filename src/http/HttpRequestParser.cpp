@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/12/03 15:14:12 by yaepark       #+#    #+#                 */
-/*   Updated: 2026/12/11 13:34:07 by yaepark       ########   odam.nl         */
+/*   Updated: 2026/12/11 14:45:56 by yaepark       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,6 +14,7 @@
 #include <sstream>
 #include <iostream>
 #include <algorithm>
+#include "utils/StringUtils.hpp"
 
 HttpRequestParser::HttpRequestParser()
 {
@@ -165,9 +166,9 @@ bool isValidIPv6(const std::string& hostname)
 		return (false); // more than one "::" is not allowed
 
 	int countGroups = 0;
-	std::stringstream ss(hostname);
+	std::stringstream hostnameStream(hostname);
 	std::string group;
-	while (std::getline(ss, group, ':')) //groups are separated by colons
+	while (std::getline(hostnameStream, group, ':')) //groups are separated by colons
 	{
 		if (group.empty())
 			continue;
@@ -194,11 +195,11 @@ bool isValidIPv4(const std::string& hostname)
 			return (false);
 	}
 
-	std::stringstream ss(hostname);
+	std::stringstream hostnameStream(hostname);
 	std::string group;
 	int countGroups = 0;
 
-	while (std::getline(ss, group, '.'))
+	while (std::getline(hostnameStream, group, '.'))
 	{
 		if (group.empty() || group.size() > 3)
 			return (false);
@@ -245,9 +246,9 @@ bool isValidHostname(const std::string& hostname)
 	if (nameWithoutTrailingDot.empty() || nameWithoutTrailingDot.size() > 253)
 		return (false);
 
-	std::stringstream ss(nameWithoutTrailingDot);
+	std::stringstream hostnameStream(nameWithoutTrailingDot);
 	std::string label;
-	while (std::getline(ss, label, '.'))
+	while (std::getline(hostnameStream, label, '.'))
 	{
 		if (label.empty() || label.size() > 63)
 			return (false);
@@ -410,28 +411,77 @@ eParseResult HttpRequestParser::parseRequestLineAndHeaders(HttpRequest& tmp, siz
 		return (PARSE_ERROR);
 	return (PARSE_SUCCESS);
 }
-//!NEED TO FINISH
-eParseResult HttpRequestParser::parseContentLengthAndTransferEncoding(HttpRequest& tmp,
-	const VectorPairString& contentLengthHeaders,
-	const VectorPairString& transferEncodingHeaders,
-	size_t& parsedBytes)
+
+bool HttpRequestParser::isValidTransferEncodingToken(const std::string& token)
 {
-	(void) tmp;
-	(void) contentLengthHeaders;
-	(void) transferEncodingHeaders;
-	(void) parsedBytes;
-	//handle precedence (Transfer Encoding takes precedence over Content Length)
-	return (PARSE_SUCCESS);
+	if (token.empty())
+		return (false);
+	std::vector<std::string> unsupported = {"gzip", "deflate", "compress"};
+	size_t pos;
+	std::string lowerToken = toLowerCaseStr(token);
+	for (const std::string& u : unsupported)
+	{
+		if (lowerToken == u)
+		{
+			_errorStatusCode = STATUS_NOT_IMPLEMENTED;
+			return (false);
+		}
+	}
+	std::string validChars = "!#$%&'*+-.^_`|~";
+	for (unsigned char t: token)
+	{
+		if (!isalnum(t) && validChars.find(t) == std::string::npos)
+			return (false);
+	}
+	return true;
 }
+
 //! NEED TO FINISH
 eParseResult HttpRequestParser::parseTransferEncoding(HttpRequest &tmp,
 	const VectorPairString& transferEncodingHeaders,
 	size_t& parsedBytes)
 {
-	(void) tmp;
-	(void) transferEncodingHeaders;
-	(void) parsedBytes;
-	//Handle chunked transfer encoding.
+
+	std::stringstream valueStream;
+	std::vector<std::string> tokens;
+	std::string tokenStr;
+	for (const auto& t : transferEncodingHeaders)
+	{
+		valueStream.clear(); // clear error flags from stream
+		valueStream.str(t.second);
+		if (t.second.empty())
+		{
+			_errorStatusCode = STATUS_BAD_REQUEST;
+			return (PARSE_ERROR);
+		}
+		if (t.second.at(0) == ',' || t.second.at(t.second.size() - 1) == ',')
+		{
+			_errorStatusCode = STATUS_BAD_REQUEST;
+			return (PARSE_ERROR);
+		}
+		size_t i = 0;
+		while (std::getline(valueStream, tokenStr, ','))
+		{
+			tokenStr = trimString(tokenStr, " \t"); // trim leading and trailing whitespace
+			if (tokenStr.empty())
+			{
+				_errorStatusCode = STATUS_BAD_REQUEST;
+				return (PARSE_ERROR);
+			}
+			tokens.push_back(tokenStr);
+			i++;
+		};
+	}
+	if (toLowerCaseStr(tokens.back()) != "chunked" || std::count(tokens.begin(), tokens.end(), "chunked") > 1)
+	{
+		_errorStatusCode = STATUS_BAD_REQUEST;
+		return (PARSE_ERROR);
+	}
+	for (const auto& t :tokens)
+	{
+			if (!isValidTransferEncodingToken(t))
+				return (PARSE_ERROR);
+	}
 	return (PARSE_SUCCESS);
 }
 
@@ -478,13 +528,15 @@ eParseResult HttpRequestParser::parseContentLength(HttpRequest &tmp,
 	return (PARSE_SUCCESS);
 }
 
-//!! Implement proper whitespace handling
 eParseResult HttpRequestParser::parseRequestBody(HttpRequest& tmp, size_t& parsedBytes)
 {
 	VectorPairString contentLengthHeaders = tmp.searchHeaders("Content-Length");
 	VectorPairString transferEncodingHeaders = tmp.searchHeaders("Transfer-Encoding");
 	if (!contentLengthHeaders.empty() && !transferEncodingHeaders.empty())
-		return (parseContentLengthAndTransferEncoding(tmp, contentLengthHeaders, transferEncodingHeaders, parsedBytes));
+	{
+		_errorStatusCode = STATUS_BAD_REQUEST;
+		return (PARSE_ERROR);
+	}
 	if (!transferEncodingHeaders.empty())
 		return (parseTransferEncoding(tmp, transferEncodingHeaders, parsedBytes));
 	if (!contentLengthHeaders.empty())
@@ -510,6 +562,8 @@ eParseResult HttpRequestParser::parseRequest()
 		_parsedRequest = tmp;
 		removeParsedBytes(parsedBytes);
 	}
+	if (_errorStatusCode != STATUS_OK)
+		return (PARSE_ERROR);
 	return (result);
 }
 

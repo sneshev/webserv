@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/11/25 14:52:00 by yaepark       #+#    #+#                 */
-/*   Updated: 2026/12/04 14:31:27 by yaepark       ########   odam.nl         */
+/*   Updated: 2026/12/11 14:09:26 by yaepark       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -24,6 +24,8 @@ std::string toTitleCaseStr(const std::string& str);
 
 // Compares if two strings are equal ignoring if uppercase or lowercase
 bool isEqualIgnoreCase(const std::string& str1, const std::string& str2);
-// Capitalizes the first letter of each word in the string, and makes the rest of the letters lowercase
+
+// Trims chars from trimChars from the beginning and end of the string
+std::string trimString(const std::string& str, const std::string& trimChars);
 
 #endif

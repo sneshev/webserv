@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/11/24 12:08:09 by yaepark       #+#    #+#                 */
-/*   Updated: 2026/12/04 13:46:17 by yaepark       ########   odam.nl         */
+/*   Updated: 2026/12/11 14:26:26 by yaepark       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -36,16 +36,13 @@ class HttpRequestParser
 	void removeParsedBytes(size_t parsedBytes);
 	eParseResult parseRequestLineAndHeaders(HttpRequest& tmp, size_t& parsedBytes);
 	eParseResult parseRequestBody(HttpRequest& tmp, size_t& parsedBytes);
-	eParseResult parseContentLengthAndTransferEncoding(HttpRequest& tmp,
-		const VectorPairString& contentLengthHeaders,
-		const VectorPairString& transferEncodingHeaders,
-		size_t& parsedBytes);
 	eParseResult parseTransferEncoding(HttpRequest &tmp,
 		const VectorPairString& transferEncodingHeaders,
 		size_t& parsedBytes);
 	eParseResult parseContentLength(HttpRequest &tmp,
 		const VectorPairString& contentLengthHeaders,
 		size_t& parsedBytes);
+	bool isValidTransferEncodingToken(const std::string& token);
 
 	public:
 	HttpRequestParser();
