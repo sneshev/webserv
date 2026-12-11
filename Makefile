@@ -1,33 +1,67 @@
 NAME = webserv
 
-FLAGS = -Wall -Wextra -Werror -g -MMD -MP
+CXX = c++
+FLAGS = -Wall -Wextra -Werror -std=c++17 -g -MMD -MP
+INCLUDES = -I inc
 
-SRCS = $(wildcard src/*.cpp)
-OBJS = $(SRCS:src/%.cpp=obj/%.o)
+SRCS =	$(wildcard src/*.cpp) \
+		$(wildcard src/http/*.cpp) \
+		$(wildcard src/utils/*.cpp) \
+		$(wildcard src/config/*.cpp)
+
+OBJS = $(patsubst src/%.cpp,obj/%.o,$(SRCS))
 DEPS = $(OBJS:.o=.d)
+
+TESTNAME = test_webserv
+
+TESTSRCS =	$(wildcard tests/*.cpp) \
+			$(wildcard src/http/*.cpp) \
+			$(wildcard src/utils/*.cpp) \
+			$(wildcard src/config/*.cpp)
+TESTOBJS = $(patsubst tests/%.cpp,obj/test/%.o,$(filter tests/%.cpp,$(TESTSRCS))) \
+		   $(patsubst src/%.cpp,obj/test/%.o,$(filter src/%.cpp,$(TESTSRCS)))
+TESTDEPS = $(TESTOBJS:.o=.d)
 
 
 all: $(NAME)
 
 
 $(NAME): $(OBJS)
-	c++ $(FLAGS) $(OBJS) -o $(NAME)
+	$(CXX) $(FLAGS) $(OBJS) -o $(NAME)
 
-obj/%.o: src/%.cpp | obj
-	c++ $(FLAGS) -I inc -c $< -o $@
+obj/%.o: src/%.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(FLAGS) $(INCLUDES) -c $< -o $@
 
-obj:
-	@mkdir -p obj
+test: $(TESTNAME)
 
+$(TESTNAME): $(TESTOBJS)
+	$(CXX) $(FLAGS) $(TESTOBJS) -o $(TESTNAME)
+
+obj/test/%.o: tests/%.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(FLAGS) $(INCLUDES) -c $< -o $@
+
+obj/test/%.o: src/%.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(FLAGS) $(INCLUDES) -c $< -o $@
 
 clean:
 	rm -rf obj
 
+clean_test:
+	rm -rf obj/test
+
 fclean: clean
-	rm -rf $(NAME)
+	rm -rf $(NAME) $(TESTNAME)
+
+fclean_test: clean_test
+	rm -rf $(TESTNAME)
 
 re: fclean all
 
--include $(DEPS)
+re_test: fclean_test test
 
-.PHONY: all clean fclean re
+-include $(DEPS) $(TESTDEPS)
+
+.PHONY: all clean fclean re test re_test clean_test fclean_test
