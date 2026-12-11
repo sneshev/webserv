@@ -12,18 +12,52 @@ namespace Router {
 				return (true);
 			else if (stringContains(path, "//"))
 				return (true);
-			else if (stringContains(path, "/./"))
-				return (true);
-			else if (stringContains(path, "/../"))
-				return (true);
-			else if (stringEndsWith(path, "/."))
-				return (true);
-			else if (stringEndsWith(path, "/.."))
-				return (true);
+			// else if (stringContains(path, "/./"))
+			// 	return (true);
+			// else if (stringContains(path, "/../"))
+			// 	return (true);
+			// else if (stringEndsWith(path, "/."))
+			// 	return (true);
+			// else if (stringEndsWith(path, "/.."))
+			// 	return (true);
 			
 			return (false);
 		}
+/*
+		bool isInRoot(const std::filesystem::path& root, const std::filesystem::path& path) {
+			std::filesystem::path::const_iterator itRoot = root.begin();
+			std::filesystem::path::const_iterator itPath = path.begin();
 
+			while (itRoot != root.end()) {
+				if (itPath == path.end())
+					return (false);
+				else if (*itPath != *itRoot)
+					return (false);
+				
+				++itPath;
+				++itRoot;
+			}
+			return (true);
+		}
+
+		// std::filesystem::path canonicalizePath(const std::filesystem::path& path, bool& success) {
+		// 	std::error_code error;
+
+		// 	std::filesystem::path result = std::filesystem::canonical(path, error);
+		// 	success = !error;
+
+		// 	return (result);
+		// }
+
+		bool validateRoot(const std::filesystem::path& root, std::filesystem::path& canonicalRoot) {
+			std::error_code error;
+			canonicalRoot = std::filesystem::canonical(root, error);
+			if (error)
+				return (false);
+			bool isADirectory = std::filesystem::is_directory(canonicalRoot, error);
+			return (isADirectory && !error);
+		}
+*/
 		bool isAMatch(const LocationConfig& location, const std::string_view inPath) {
 			if (stringStartsWith(inPath, location.getPath())) {
 				std::size_t locationSize = location.getPath().size();
