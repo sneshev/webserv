@@ -21,8 +21,9 @@ int main(int argc, char *argv[]) {
 	std::string path = "/images/icons";
 	const LocationConfig *location = Router::findMatchingLocation(path, servers[0]);
 	if (location == nullptr)
-		std::cout << nullptr << std::endl;
+		std::cout << "location = " << nullptr << std::endl;
 	else {
-		std::cout << location->getPath() << std::endl;
+		std::cout << "location  = " << location->getPath() << std::endl;
+		std::cout << "built loc = " << Router::buildFilesystemPath(*location, path)  << std::endl;
 	}
 }
