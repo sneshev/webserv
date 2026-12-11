@@ -122,3 +122,38 @@ void testHttpRequestErrorHttpVersion3(void)
     "\r\n";
     runtest(buffer);
 }
+void testHttpRequestParserHost1(void)
+{
+    std::string buffer =
+    "GET /index.html HTTP/1.1\r\n"
+    "Host: [::1\r\n"
+    "\r\n";
+    runtest(buffer);
+}
+
+void testHttpRequestParserHost2(void)
+{
+    std::string buffer =
+    "GET /index.html HTTP/1.1\r\n"
+    "Host: ::1]\r\n"
+    "\r\n";
+    runtest(buffer);
+}
+
+void testHttpRequestParserHost3(void)
+{
+    std::string buffer =
+    "GET /index.html HTTP/1.1\r\n"
+    "Host: [[::1]]\r\n"
+    "\r\n";
+    runtest(buffer);
+}
+
+void testHttpRequestParserHost4(void)
+{
+    std::string buffer =
+    "GET /index.html HTTP/1.1\r\n"
+    "Host: [example.com]\r\n"
+    "\r\n";
+    runtest(buffer);
+}

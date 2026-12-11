@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   HttpRequestParser.cpp                              :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/12/03 15:14:12 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/10 19:11:35 by yaepark          ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   HttpRequestParser.cpp                              :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/12/03 15:14:12 by yaepark       #+#    #+#                 */
+/*   Updated: 2026/12/11 13:34:07 by yaepark       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -131,7 +131,6 @@ bool isValidHeaderName(const std::string& headerName)
 	}
 	return (true);
 }
-// ! NOT FINISHED
 bool isValidIPv6(const std::string& hostname)
 {
 
@@ -150,8 +149,9 @@ bool isValidIPv6(const std::string& hostname)
 
     if (hostname.at(hostname.size() - 1) == ':' &&
         hostname.substr(hostname.size() - 2) != "::")
-        return (false);
-
+    {
+		return (false);
+	}
 
 	int countDoubleColon = 0;
 	size_t i = 0;
@@ -182,7 +182,6 @@ bool isValidIPv6(const std::string& hostname)
 		return (false); // with "::", there must be fewer than 8 explicit groups (:: replaces a group of zeros)
 	return (true);
 }
-// ! NOT FINISHED
 bool isValidIPv4(const std::string& hostname)
 {
 	if (hostname.empty())
@@ -235,11 +234,33 @@ bool isValidPort(const std::string& port)
 	}
 	return (true);
 }
-// ! NOT FINISHED
 bool isValidHostname(const std::string& hostname)
 {
+	if (hostname.empty() || hostname.size() > 254)
+		return (false);
 
+	std::string nameWithoutTrailingDot = hostname;
+	if (hostname.at(hostname.size() - 1) == '.')
+		nameWithoutTrailingDot = nameWithoutTrailingDot.erase(hostname.size() - 1);
+	if (nameWithoutTrailingDot.empty() || nameWithoutTrailingDot.size() > 253)
+		return (false);
 
+	std::stringstream ss(nameWithoutTrailingDot);
+	std::string label;
+	while (std::getline(ss, label, '.'))
+	{
+		if (label.empty() || label.size() > 63)
+			return (false);
+		if (!std::isalnum(static_cast<unsigned char>(label[0])))
+			return (false);
+		if (!std::isalnum(static_cast<unsigned char>(label[label.size() - 1])))
+			return (false);
+		for (unsigned char l : label)
+		{
+			if (!std::isalnum(l) && l != '-')
+				return (false);
+		}
+	}
 	return (true);
 }
 
@@ -249,6 +270,8 @@ bool isValidHostValue(const std::string& value)
 	std::string hostname;
 	std::string port;
 
+	if (value.empty())
+		return (false);
 	if (value.at(0) == '[')
 	{
 		size_t posBracketEnd = value.find(']');

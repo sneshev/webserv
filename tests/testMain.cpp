@@ -30,6 +30,12 @@ int main()
 	testHttpRequestErrorHttpVersion3();
 
 	testErrorHandler1();
+
+	testHttpRequestParserHost1();
+	testHttpRequestParserHost2();
+	testHttpRequestParserHost3();
+	testHttpRequestParserHost4();
+	
 	return (0);
 
 }

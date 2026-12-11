@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   testHttp.hpp                                       :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/12/01 14:00:09 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/07 14:52:00 by yaepark          ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   testHttp.hpp                                       :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/12/01 14:00:09 by yaepark       #+#    #+#                 */
+/*   Updated: 2026/12/11 13:10:46 by yaepark       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -38,4 +38,9 @@ void testHttpRequestErrorHttpVersion2(void);
 void testHttpRequestErrorHttpVersion3(void);
 
 void testErrorHandler1(void);
+
+void testHttpRequestParserHost1(void);
+void testHttpRequestParserHost2(void);
+void testHttpRequestParserHost3(void);
+void testHttpRequestParserHost4(void);
 #endif
