@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/12/03 15:14:12 by yaepark       #+#    #+#                 */
-/*   Updated: 2026/12/11 15:19:29 by yaepark       ########   odam.nl         */
+/*   Updated: 2026/12/11 16:21:07 by yaepark       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -416,11 +416,10 @@ bool HttpRequestParser::isValidTransferEncodingToken(const std::string& token)
 {
 	if (token.empty())
 		return (false);
-	std::vector<std::string> unsupported = {"gzip", "deflate", "compress"};
-	std::string lowerToken = toLowerCaseStr(token);
+	std::vector<std::string> unsupported = {"gzip", "deflate", "compress", "identity"};
 	for (const std::string& u : unsupported)
 	{
-		if (lowerToken == u)
+		if (isEqualIgnoreCase(token, u))
 		{
 			_errorStatusCode = STATUS_NOT_IMPLEMENTED;
 			return (false);
@@ -435,53 +434,89 @@ bool HttpRequestParser::isValidTransferEncodingToken(const std::string& token)
 	return true;
 }
 
-//! NEED TO FINISH
-// eParseResult HttpRequestParser::parseTransferEncoding(HttpRequest &tmp,
-// 	const VectorPairString& transferEncodingHeaders,
-// 	size_t& parsedBytes)
-// {
-// 	std::stringstream valueStream;
-// 	std::vector<std::string> tokens;
-// 	std::string tokenStr;
-// 	for (const auto& t : transferEncodingHeaders)
-// 	{
-// 		valueStream.clear(); // clear error flags from stream
-// 		valueStream.str(t.second);
-// 		if (t.second.empty())
-// 		{
-// 			_errorStatusCode = STATUS_BAD_REQUEST;
-// 			return (PARSE_ERROR);
-// 		}
-// 		if (t.second.at(0) == ',' || t.second.at(t.second.size() - 1) == ',')
-// 		{
-// 			_errorStatusCode = STATUS_BAD_REQUEST;
-// 			return (PARSE_ERROR);
-// 		}
-// 		size_t i = 0;
-// 		while (std::getline(valueStream, tokenStr, ','))
-// 		{
-// 			tokenStr = trimString(tokenStr, " \t"); // trim leading and trailing whitespace
-// 			if (tokenStr.empty())
-// 			{
-// 				_errorStatusCode = STATUS_BAD_REQUEST;
-// 				return (PARSE_ERROR);
-// 			}
-// 			tokens.push_back(tokenStr);
-// 			i++;
-// 		};
-// 	}
-// 	if (toLowerCaseStr(tokens.back()) != "chunked" || std::count(tokens.begin(), tokens.end(), "chunked") > 1)
-// 	{
-// 		_errorStatusCode = STATUS_BAD_REQUEST;
-// 		return (PARSE_ERROR);
-// 	} // ! suuport case-insensitivity
-// 	for (const auto& t :tokens)
-// 	{
-// 			if (!isValidTransferEncodingToken(t))
-// 				return (PARSE_ERROR);
-// 	}
-// 	return (PARSE_SUCCESS);
-// }
+// ! NEED TO FINISH
+eParseResult HttpRequestParser::parseTransferEncoding(HttpRequest &tmp,
+	const VectorPairString& transferEncodingHeaders,
+	size_t& parsedBytes)
+{
+	std::stringstream valueStream;
+	std::vector<std::string> tokens;
+	std::string tokenStr;
+	int countChunked = 0;
+
+	for (const auto& t : transferEncodingHeaders)
+	{
+		valueStream.clear(); // clear error flags from stream
+		valueStream.str(t.second);
+		if (t.second.empty())
+		{
+			_errorStatusCode = STATUS_BAD_REQUEST;
+			return (PARSE_ERROR);
+		}
+		if (t.second.at(0) == ',' || t.second.at(t.second.size() - 1) == ',')
+		{
+			_errorStatusCode = STATUS_BAD_REQUEST;
+			return (PARSE_ERROR);
+		}
+		size_t i = 0;
+		while (std::getline(valueStream, tokenStr, ','))
+		{
+			tokenStr = trimString(tokenStr, " \t"); // trim leading and trailing whitespace
+			if (tokenStr.empty())
+			{
+				_errorStatusCode = STATUS_BAD_REQUEST;
+				return (PARSE_ERROR);
+			}
+			if (isEqualIgnoreCase(tokenStr, "chunked"))
+				countChunked++;
+			tokens.push_back(tokenStr);
+			i++;
+		};
+	}
+	if (isEqualIgnoreCase(tokens.back(), "chunked") || countChunked > 1)
+	{
+		_errorStatusCode = STATUS_BAD_REQUEST;
+		return (PARSE_ERROR);
+	}
+	for (const auto& t :tokens)
+	{
+			if (!isValidTransferEncodingToken(t))
+				return (PARSE_ERROR);
+	}
+	//! add chunked transfer encoding handling here
+	std::string encodedBody = _unparsedBuffer.substr(parsedBytes);
+	size_t encodedBodySize = 0;
+	try
+	{
+		while (encodedBody != "\r\n\r\n")
+		{
+
+			size_t pos = encodedBody.find("\r\n");
+			std::string chunkSize = encodedBody.substr(0, pos);
+			size_t chunkSizeDec = std::stoi(chunkSize, 0, 16);
+			std::string chunkData = encodedBody.substr(pos + 2, chunkSizeDec);
+			if (chunkData.size() != (size_t)chunkSizeDec)
+				return (PARSE_ERROR);
+			if (encodedBody.substr(0, 2) != "\r\n")
+				return (PARSE_ERROR);
+			pos = pos + 2 + chunkSizeDec + 2;
+			encodedBody = encodedBody.substr(pos);
+		}
+		if (encodedBody.empty())
+			return (PARSE_INCOMPLETE);
+		if (encodedBody != "\r\n\r\n")
+			throw(STATUS_BAD_REQUEST);
+		parsedBytes += encodedBodySize + 4;
+	}
+	catch (eStatusCode e)
+	{
+		_errorStatusCode = e;
+		return(PARSE_ERROR);
+	}
+	//check if we have enough data for body
+	parsedBytes += encodedBodySize;
+	return (PARSE_SUCCESS);
+}
 
 eParseResult HttpRequestParser::parseContentLength(HttpRequest &tmp,
 	const VectorPairString& contentLengthHeaders,
@@ -535,8 +570,8 @@ eParseResult HttpRequestParser::parseRequestBody(HttpRequest& tmp, size_t& parse
 		_errorStatusCode = STATUS_BAD_REQUEST;
 		return (PARSE_ERROR);
 	}
-	// if (!transferEncodingHeaders.empty())
-	// 	return (parseTransferEncoding(tmp, transferEncodingHeaders, parsedBytes));
+	if (!transferEncodingHeaders.empty())
+		return (parseTransferEncoding(tmp, transferEncodingHeaders, parsedBytes));
 	if (!contentLengthHeaders.empty())
 		return (parseContentLength(tmp, contentLengthHeaders, parsedBytes));
 	return (PARSE_SUCCESS); // if no body, the request is still valid
