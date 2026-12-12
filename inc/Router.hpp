@@ -31,6 +31,6 @@ namespace Router {
 	};
 
 	RouterResult	resolveGetPath(const std::string_view uri, const ServerConfig& server);
-	// RouterResult	resolvePostPath(const std::string_view uri, const ServerConfig& server);
-	// RouterResult	resolveDeletePath(const std::string_view uri, const ServerConfig& server);
+	RouterResult	resolvePostPath(const std::string_view uri, const ServerConfig& server);
+	RouterResult	resolveDeletePath(const std::string_view uri, const ServerConfig& server);
 }

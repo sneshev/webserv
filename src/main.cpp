@@ -39,14 +39,9 @@ int main(int argc, char *argv[]) {
 		it->print();
 	}
 
-
-
-
-
-
-	std::string request = "/images/icons/outside-link.txt";
+	std::string request = "/uploads/link.txt";
 	Router::RouterResult result;
-	result = Router::resolveGetPath(request, servers[0]);
+	result = Router::resolveDeletePath(request, servers[0]);
 	std::cout << "Request: " << request << std::endl;
 	std::cout << "Resolve status: " << printResolveStatus(result.status) << std::endl;
 	if (result.location != nullptr) {

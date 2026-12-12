@@ -12,14 +12,14 @@ namespace Router {
 				return (true);
 			else if (stringContains(path, "//"))
 				return (true);
-			// else if (stringContains(path, "/./"))
-			// 	return (true);
-			// else if (stringContains(path, "/../"))
-			// 	return (true);
-			// else if (stringEndsWith(path, "/."))
-			// 	return (true);
-			// else if (stringEndsWith(path, "/.."))
-			// 	return (true);
+			else if (stringContains(path, "/./"))
+				return (true);
+			else if (stringContains(path, "/../"))
+				return (true);
+			else if (stringEndsWith(path, "/."))
+				return (true);
+			else if (stringEndsWith(path, "/.."))
+				return (true);
 			
 			return (false);
 		}
@@ -70,16 +70,6 @@ namespace Router {
 			return (result);
 		}
 
-
-		// std::filesystem::path canonicalizePath(const std::filesystem::path& path, bool& success) {
-		// 	std::error_code error;
-
-		// 	std::filesystem::path result = std::filesystem::canonical(path, error);
-		// 	success = !error;
-
-		// 	return (result);
-		// }
-
 		bool isInRoot(const std::filesystem::path& root, const std::filesystem::path& path) {
 			std::filesystem::path::const_iterator itRoot = root.begin();
 			std::filesystem::path::const_iterator itPath = path.begin();
@@ -118,22 +108,70 @@ namespace Router {
 		}
 	}
 
-	ResolveStatus isCanonicalPath(std::filesystem::path& canonicalPath, const LocationConfig& location, const std::string_view uri) {
+	ResolveStatus getResolveStatusFromEC(std::error_code ec) {
+		if (ec == std::errc::no_such_file_or_directory || ec == std::errc::not_a_directory)
+			return (ResolveStatus::FileDoesNotExist);
+		else if (ec == std::errc::permission_denied)
+			return (ResolveStatus::Forbidden);
+		else if (ec == std::errc::too_many_symbolic_link_levels)
+			return (ResolveStatus::Forbidden);
+		else
+			return (ResolveStatus::InternalError);
+	}
+
+	ResolveStatus isCanonicalPath(std::filesystem::path& resolvedPath, const LocationConfig& location, const std::string_view uri) {
 		std::filesystem::path target = buildFilesystemPath(location, uri);
 		std::error_code ec;
 		target = std::filesystem::canonical(target, ec);
 		if (ec) {
-			if (ec == std::errc::no_such_file_or_directory)
-				return (ResolveStatus::FileDoesNotExist);
-			else if (ec == std::errc::permission_denied)
-				return (ResolveStatus::Forbidden);
-			else
-				return (ResolveStatus::BadUri);
+			return (getResolveStatusFromEC(ec));
 		}
 
-		canonicalPath = target;
+		resolvedPath = target;
 		return (ResolveStatus::Success);
 	}
+
+	ResolveStatus isWeaklyCanonicalPath(std::filesystem::path& resolvedPath, const LocationConfig& location, const std::string_view uri) {
+		std::filesystem::path target = buildFilesystemPath(location, uri);
+		std::error_code ec;
+		target = std::filesystem::weakly_canonical(target, ec);
+		if (ec) {
+			return (getResolveStatusFromEC(ec));
+		}
+
+		if (!std::filesystem::is_directory(target.parent_path(), ec)) {
+			if (ec == std::errc::permission_denied)
+				return (ResolveStatus::Forbidden);
+			else
+				return (ResolveStatus::FileDoesNotExist);
+		}
+
+		resolvedPath = target;
+		return (ResolveStatus::Success);
+	}
+
+	ResolveStatus isDeletablePath(std::filesystem::path& resolvedPath, const LocationConfig& location, const std::string_view uri) {
+		std::filesystem::path target = buildFilesystemPath(location, uri);
+
+		std::error_code ec;
+		std::filesystem::path canonicalParent = std::filesystem::canonical(target.parent_path(), ec);
+		if (ec) {
+			return (getResolveStatusFromEC(ec));
+		}
+
+		target = canonicalParent / target.filename();
+		std::filesystem::file_status fileStatus = std::filesystem::symlink_status(target, ec);
+
+		if (ec) {
+			return (getResolveStatusFromEC(ec));
+		} else if (fileStatus.type() == std::filesystem::file_type::not_found) {
+			return (ResolveStatus::FileDoesNotExist);
+		}
+
+		resolvedPath = target;
+		return (ResolveStatus::Success);
+	}
+
 
 	RouterResult resolveGetPath(const std::string_view uri, const ServerConfig& server) {
 		RouterResult result = findMatchingLocation(uri, server);
@@ -152,8 +190,9 @@ namespace Router {
 
 		std::filesystem::path canonicalTarget;
 		ResolveStatus status = isCanonicalPath(canonicalTarget, location, uri);
-		if (status != ResolveStatus::Success) 
+		if (status != ResolveStatus::Success) {
 			return (result.status = status, result);
+		}
 
 		if (!isInRoot(canonicalRoot, canonicalTarget)) {
 			return (result.status = ResolveStatus::Forbidden, result);
@@ -164,15 +203,61 @@ namespace Router {
 	}
 
 
-	// RouterResult resolvePostPath(const std::string_view uri, const ServerConfig& server) {
+	RouterResult resolvePostPath(const std::string_view uri, const ServerConfig& server) {
+		RouterResult result = findMatchingLocation(uri, server);
+		if (result.status != ResolveStatus::Success)
+			return (result);
+
+		const LocationConfig& location = *(result.location);
+		if (!location.isMethodAllowed("POST")) {
+			return (result.status = ResolveStatus::MethodNotAllowed, result);
+		}
+
+		std::filesystem::path canonicalRoot;
+		if (!isValidRoot(location.getRoot(), canonicalRoot)) {
+			return (result.status = ResolveStatus::LocationError, result);
+		}
+
+		std::filesystem::path resolvedTarget;
+		ResolveStatus status = isWeaklyCanonicalPath(resolvedTarget, location, uri);
+		if (status != ResolveStatus::Success) 
+			return (result.status = status, result);
 		
-	// }
+		if (resolvedTarget == canonicalRoot || !isInRoot(canonicalRoot, resolvedTarget)) {
+			return (result.status = ResolveStatus::Forbidden, result);
+		}
+
+		result.path = resolvedTarget;
+		return (result);
+	}
 
 
-	// RouterResult resolveDeletePath(const std::string_view uri, const ServerConfig& server) {
-		
-	// }
+	RouterResult resolveDeletePath(const std::string_view uri, const ServerConfig& server) {
+		RouterResult result = findMatchingLocation(uri, server);
+		if (result.status != ResolveStatus::Success)
+			return (result);
 
+		const LocationConfig& location = *(result.location);
+		if (!location.isMethodAllowed("DELETE")) {
+			return (result.status = ResolveStatus::MethodNotAllowed, result);
+		}
 
+		std::filesystem::path canonicalRoot;
+		if (!isValidRoot(location.getRoot(), canonicalRoot)) {
+			return (result.status = ResolveStatus::LocationError, result);
+		}
 
+		std::filesystem::path resolvedTarget;
+		ResolveStatus status = isDeletablePath(resolvedTarget, location, uri);
+		if (status != ResolveStatus::Success) {
+			return (result.status = status, result);
+		}
+
+		if (resolvedTarget == canonicalRoot || !isInRoot(canonicalRoot, resolvedTarget)) {
+			return (result.status = ResolveStatus::Forbidden, result);
+		}
+
+		result.path = resolvedTarget;
+		return (result);
+	}
 }
