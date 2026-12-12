@@ -15,6 +15,7 @@ namespace Router {
 	const	LocationConfig*			findMatchingLocation(const std::string_view inPath, const ServerConfig& server);
 	const	std::filesystem::path	buildFilesystemPath(const LocationConfig& location, const std::string_view inPath);
 	
+	
 	// bool	isAFile
 	// bool	isADirectory
 }
