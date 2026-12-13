@@ -14,6 +14,7 @@
 #include <sys/epoll.h>
 #include <exception>
 #include <string>
+#include <memory>
 
 #define ERROR -1
 #define MAX_CLIENTS 2
@@ -26,15 +27,15 @@
 struct Listener
 {
 	int					fd;
-	std::string			host;
-	int					port;
+	struct sockadd		ai_addr;
+	// std::string			host;
+	// int					port;
 	const ServerConfig&	config;
 	
 	// PROBABLY NOT ALLOWED TO HAVE A FUCTION DEFINITION IS HEADER
-	Listener(const std::string& host, uint16_t, const ServerConfig& config)
+	Listener(struct sockadd ai_addr, const ServerConfig& config)
 	:	fd(-1),
-		host(host),
-		port(port),
+		ai_addr(ai_addr),
 		config(config)
 	{}
 };
@@ -55,11 +56,22 @@ class Server
 		void createListeningSocket(Listener& listener);
 		void bindListeningSocket(Listener& listener);
 		void listenListeningSocket(Listener& listener);
-		void shutdown(int error);
-		void clientShutdown(int client);
 		void acceptClient();
 		void receiveData();
 		void sendData();
+		void closeListeners();
+		void clientShutdown(int client);
+		void shutdown(int error);
+};
+
+
+// HELPERS
+struct AddrinfoDeleter
+{
+	void operator()(addrinfo* res) const {
+		if (res)
+			freeaddrinfo(res);
+	}
 };
 
 epoll_event createEvent(uint32_t events, int fd);
