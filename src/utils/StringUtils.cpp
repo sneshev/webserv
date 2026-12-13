@@ -1,0 +1,99 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   StringUtils.cpp                                    :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: sneshev <sneshev@student.42.fr>            +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/11/25 14:53:51 by yaepark           #+#    #+#             */
+/*   Updated: 2026/12/11 15:31:27 by sneshev          ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+#include "utils/StringUtils.hpp"
+#include <cctype>
+
+
+std::string toLowerCaseStr(const std::string& str)
+{
+	std::string result = str;
+
+	for(char &c : result)
+	{
+		c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+	}
+
+	return (result);
+}
+
+std::string toUpperCaseStr(const std::string& str)
+{
+	std::string result = str;
+
+	for (char &c : result)
+	{
+		c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+	}
+
+	return (result);
+}
+
+bool isEqualIgnoreCase(const std::string& str1, const std::string& str2)
+{
+	return (toLowerCaseStr(str1) == toLowerCaseStr(str2));
+}
+
+std::string toTitleCaseStr(const std::string& str)
+{
+	std::string result = str;
+
+	for (size_t i = 0; i < result.size(); i++)
+	{
+		if (i == 0 || result[i - 1] == '-' || std::isspace(static_cast<unsigned char>(result[i - 1])))
+		{
+			result[i] = static_cast<char>(std::toupper(static_cast<unsigned char>(result[i])));
+		}
+		else
+		{
+			result[i] = static_cast<char>(std::tolower(static_cast<unsigned char>(result[i])));
+		}
+	}
+
+	return (result);
+}
+
+std::string trimString(const std::string& str, const std::string& trimChars)
+{
+	size_t start = str.find_first_not_of(trimChars);
+	if (start == std::string::npos)
+		return ("");
+	size_t end = str.find_last_not_of(trimChars);
+	return (str.substr(start, end - start + 1));
+}
+
+bool stringEndsWith(std::string_view s1, std::string_view s2) {
+	return (s1.size() >= s2.size() && s1.substr(s1.size() - s2.size()) == s2);
+}
+
+bool stringStartsWith(std::string_view s1, std::string_view s2) {
+	return (s1.size() >= s2.size() && s1.substr(0, s2.size()) == s2);
+}
+
+bool stringContains(std::string_view s1, std::string_view s2) {
+	if (s2.empty())
+		return (true);
+	for (std::size_t i = 0; i < s1.size(); ++i) {
+		if (s1[i] == s2[0] && s1.size() - i >= s2.size()) {
+			bool match = true;
+			for (std::size_t j = 0; j < s2.size(); ++j) {
+				if (s1[i+j] != s2[j]) {
+					match = false;
+					break ;
+				}
+			}
+			if (match)
+				return (true);
+		}
+	}
+	return (false);
+}
