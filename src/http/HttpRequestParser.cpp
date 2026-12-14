@@ -407,15 +407,15 @@ eParseResult HttpRequestParser::parseRequestLineAndHeaders(HttpRequest& tmp, siz
 	_errorStatusCode = parseRequestLine(requestLine, tmp);
 	if (_errorStatusCode)
 		return (PARSE_ERROR);
-	size_t headersSize = headerEnd - requestLineEnd - 2;
-	if (headersSize <= 0)
+	if (headerEnd == requestLineEnd)
 	{
 		if (tmp.getHttpVersion() == "HTTP/1.0")
 			return(PARSE_SUCCESS);
 		_errorStatusCode = STATUS_BAD_REQUEST;
 		return (PARSE_ERROR);
 	}
-	std::string headers = _unparsedBuffer.substr(requestLineEnd + 2, headersSize); // not including \r\n\r\n
+	size_t headersSize = headerEnd - requestLineEnd;
+	std::string headers = _unparsedBuffer.substr(requestLineEnd + 2, headersSize);
 	_errorStatusCode = parseHeaders(headers, tmp);
 	if (_errorStatusCode != STATUS_DEFAULT)
 		return (PARSE_ERROR);
