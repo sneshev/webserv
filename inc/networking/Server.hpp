@@ -52,6 +52,7 @@ class Server
 	private:
 		std::vector<Listener>			_listeners;
 		std::unordered_map<int, Client>	_clients;
+		// OR AN EPOLL HANDLER?
 		int								_epollFd = -1;
 
 		void setupListeners(const std::vector<ServerConfig>& serverConfigs);
@@ -75,5 +76,15 @@ struct AddrinfoDeleter
 			freeaddrinfo(res);
 	}
 };
+
+struct addrinfo createHints()
+{
+	addrinfo hints{};
+	hints.ai_family = AF_UNSPEC;
+	hints.ai_socktype = SOCK_STREAM;
+	hints.ai_protocol = IPPROTO_TCP;
+
+	return hints;
+}
 
 epoll_event createEvent(uint32_t events, int fd);

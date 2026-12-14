@@ -4,6 +4,7 @@ Server::Server(const std::vector<ServerConfig>& serverConfigs)
 {
 	try
 	{
+		"Attempting to setup server...\n";
 		setupListeners(serverConfigs);
 	}
 	catch(const std::exception& e)
@@ -20,28 +21,23 @@ Server::~Server()
 
 void Server::setupListeners(const std::vector<ServerConfig>& serverConfigs)
 {
-	std::cerr << "Attempting to setup server...\n";
-
 	for (const ServerConfig& serverConfig: serverConfigs)
 	{
 		const std::vector<ListenEndpoint> &endpoints = serverConfig.getEndpoints();
 		for (const ListenEndpoint& endpoint: endpoints)
 		{
-			struct addrinfo hints = {};
-			hints.ai_family = AF_UNSPEC;
-			hints.ai_socktype = SOCK_STREAM;
-			hints.ai_protocol = IPPROTO_TCP;
-			struct addrinfo *res = nullptr;
+			char*		host = endpoint.host.c_str();
+			char*		port = std::to_string(endpoint.port).c_str();
+			addrinfo	hints = createHints();
+			addrinfo*	res = nullptr;
 
-			int status = getaddrinfo(endpoint.host.c_str(), std::to_string(endpoint.port).c_str(), &hints, &res);
+			int status = getaddrinfo(host, port, &hints, &res);
 			if (status)
 				throw std::runtime_error(gai_strerror(status));
 
 			std::unique_ptr<addrinfo, AddrinfoDeleter> uniqueRes(res);
-			for (struct addrinfo* ai = res; ai != nullptr; ai = ai->ai_next)
+			for (addrinfo* ai = res; ai != nullptr; ai = ai->ai_next)
 			{
-				std::cout << "Creating listener: " << endpoint.host << " " << endpoint.port << "\n";
-
 				Listener listener(ai, serverConfig);
 
 				createListeningSocket(listener);
@@ -49,7 +45,6 @@ void Server::setupListeners(const std::vector<ServerConfig>& serverConfigs)
 				listenListeningSocket(listener);
 	
 				_listeners.push_back(listener);
-				std::cerr << "Succesfully set up listener: " << endpoint.host << " " << endpoint.port << "\n";
 			}
 		}
 	}
