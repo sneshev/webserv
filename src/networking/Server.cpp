@@ -4,7 +4,7 @@ Server::Server(const std::vector<ServerConfig>& serverConfigs)
 {
 	try
 	{
-		"Attempting to setup server...\n";
+		std::cout << "Attempting to setup server...\n";
 		setupListeners(serverConfigs);
 	}
 	catch(const std::exception& e)
@@ -19,6 +19,34 @@ Server::Server(const std::vector<ServerConfig>& serverConfigs)
 Server::~Server()
 {}
 
+addrinfo createHints()
+{
+	addrinfo hints{};
+	hints.ai_family = AF_UNSPEC;
+	hints.ai_socktype = SOCK_STREAM;
+	hints.ai_protocol = IPPROTO_TCP;
+
+	return hints;
+}
+
+void printListener(const Listener& listener, const std::string& message)
+{
+	char host[NI_MAXHOST];
+	char service[NI_MAXSERV];
+
+	getnameinfo(
+   		reinterpret_cast<const sockaddr*>(&listener.address),
+   		listener.addr_len,
+   		host, sizeof(host),
+   		service, sizeof(service),
+   		NI_NUMERICHOST | NI_NUMERICSERV
+);
+
+	std::cout << message << ":\n";
+	const char *family = listener.address.ss_family == AF_INET ? "IPv4" : "IPv6";
+	std::cout << family << " " << host << " " << service << "\n\n";
+}
+
 void Server::setupListeners(const std::vector<ServerConfig>& serverConfigs)
 {
 	for (const ServerConfig& serverConfig: serverConfigs)
@@ -26,8 +54,9 @@ void Server::setupListeners(const std::vector<ServerConfig>& serverConfigs)
 		const std::vector<ListenEndpoint> &endpoints = serverConfig.getEndpoints();
 		for (const ListenEndpoint& endpoint: endpoints)
 		{
-			char*		host = endpoint.host.c_str();
-			char*		port = std::to_string(endpoint.port).c_str();
+			const char*	host = endpoint.host.c_str();
+			std::string sport = std::to_string(endpoint.port);
+			const char*	port = sport.c_str();
 			addrinfo	hints = createHints();
 			addrinfo*	res = nullptr;
 
@@ -39,12 +68,14 @@ void Server::setupListeners(const std::vector<ServerConfig>& serverConfigs)
 			for (addrinfo* ai = res; ai != nullptr; ai = ai->ai_next)
 			{
 				Listener listener(ai, serverConfig);
+				printListener(listener, "Attempting to set up listener");
 
 				createListeningSocket(listener);
 				bindListeningSocket(listener);
 				listenListeningSocket(listener);
 	
 				_listeners.push_back(listener);
+				printListener(listener, "Succesfully set up listener");
 			}
 		}
 	}
@@ -78,7 +109,8 @@ void Server::closeListeners()
 {
 	for (const Listener& l: _listeners)
 	{
-		if (l.fd > 0)
+		if (l.fd > 0) {
 			close(l.fd);
+		}
 	}
 }
