@@ -28,25 +28,17 @@
 
 struct Listener
 {
-	int					fd;
-	sockaddr_in			ipv4{};
-	sockaddr_in6		ipv6{};
-	sockaddr*			sockadd = nullptr;
+	int					fd = -1;
+	sockaddr_storage 	address{};
+	socklen_t			addr_len = 0;
 	const ServerConfig&	config;
 	
 	// PROBABLY NOT ALLOWED TO HAVE A FUCTION DEFINITION IS HEADER
 	Listener(const addrinfo* ai, const ServerConfig& config)
-	:	fd(-1),
-		config(config)
+	: config(config)
 	{
-		if (ai->ai_family == AF_INET) {
-			ipv4 = *reinterpret_cast<sockaddr_in *>(ai->ai_addr);
-			sockadd = reinterpret_cast<sockaddr *>(&ipv4);
-		}
-		else if (ai->ai_family == AF_INET6) {
-			ipv6 = *reinterpret_cast<sockaddr_in6 *>(ai->ai_addr);
-			sockadd = reinterpret_cast<sockaddr *>(&ipv6);
-		}
+		addr_len = static_cast<socklen_t>(ai->ai_addrlen);
+		memcpy(&address, ai->ai_addr, ai->ai_addrlen);
 	}
 };
 

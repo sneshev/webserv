@@ -17,5 +17,4 @@ int main(int argc, char* argv[])
 		std::cerr << e.what() << '\n';
 		return 1;
 	}
-	std::cout << "no errors";
 }
