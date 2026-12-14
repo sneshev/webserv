@@ -1,8 +1,8 @@
 NAME = webserv
 
 CXX = c++
-FLAGS = -Wall -Wextra -Werror -std=c++17 -g -MMD -MP
-INCLUDES = -I inc
+FLAGS = -Wall -Wextra -Werror -std=c++17 -g -MMD -MP -DPROJECT_DIR=\"$(CURDIR)\"
+INCLUDES = -Iinc -Iinc/utils -Iinc/config -Iinc/http
 
 SRCS =	$(wildcard src/*.cpp) \
 		$(wildcard src/http/*.cpp) \
