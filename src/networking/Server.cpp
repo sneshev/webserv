@@ -17,16 +17,9 @@ Server::Server(const std::vector<ServerConfig>& serverConfigs)
 }
 
 Server::~Server()
-{}
-
-addrinfo createHints()
 {
-	addrinfo hints{};
-	hints.ai_family = AF_UNSPEC;
-	hints.ai_socktype = SOCK_STREAM;
-	hints.ai_protocol = IPPROTO_TCP;
-
-	return hints;
+	closeListeners();
+	closeClients();
 }
 
 void printListener(const Listener& listener, const std::string& message)
@@ -40,7 +33,7 @@ void printListener(const Listener& listener, const std::string& message)
    		host, sizeof(host),
    		service, sizeof(service),
    		NI_NUMERICHOST | NI_NUMERICSERV
-);
+	);
 
 	std::cout << message << ":\n";
 	const char *family = listener.address.ss_family == AF_INET ? "IPv4" : "IPv6";
@@ -55,12 +48,11 @@ void Server::setupListeners(const std::vector<ServerConfig>& serverConfigs)
 		for (const ListenEndpoint& endpoint: endpoints)
 		{
 			const char*	host = endpoint.host.c_str();
-			std::string sport = std::to_string(endpoint.port);
-			const char*	port = sport.c_str();
+			std::string port = std::to_string(endpoint.port);
 			addrinfo	hints = createHints();
 			addrinfo*	res = nullptr;
 
-			int status = getaddrinfo(host, port, &hints, &res);
+			int status = getaddrinfo(host, port.c_str(), &hints, &res);
 			if (status)
 				throw std::runtime_error(gai_strerror(status));
 
@@ -73,7 +65,8 @@ void Server::setupListeners(const std::vector<ServerConfig>& serverConfigs)
 				createListeningSocket(listener);
 				bindListeningSocket(listener);
 				listenListeningSocket(listener);
-	
+
+				_epollManager.add(listener);
 				_listeners.push_back(listener);
 				printListener(listener, "Succesfully set up listener");
 			}
@@ -107,10 +100,20 @@ void Server::listenListeningSocket(Listener& listener)
 
 void Server::closeListeners()
 {
-	for (const Listener& l: _listeners)
+	for (const Listener& listener: _listeners)
 	{
-		if (l.fd > 0) {
-			close(l.fd);
-		}
+		// idk if the if is needed
+		if (listener.fd != -1)
+			close(listener.fd);
+	}
+}
+
+void Server::closeClients()
+{
+	for (const Client& client: _clients)
+	{
+		// idk if the if is needed
+		if (client.fd != -1)
+			close(client.fd);
 	}
 }

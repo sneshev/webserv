@@ -50,10 +50,10 @@ class Server
 		void run();
 
 	private:
+		// make listeners be a vunordered map too?
 		std::vector<Listener>			_listeners;
 		std::unordered_map<int, Client>	_clients;
-		// OR AN EPOLL HANDLER?
-		int								_epollFd = -1;
+		EpollManager					_epollManager;
 
 		void setupListeners(const std::vector<ServerConfig>& serverConfigs);
 		void createListeningSocket(Listener& listener);
