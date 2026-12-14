@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/03 15:14:12 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/14 18:52:39 by yaepark          ###   ########.fr       */
+/*   Updated: 2026/12/14 21:07:00 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -234,7 +234,7 @@ bool isValidPort(const std::string& port)
 		if (value > 65535)
 			return (false);
 	}
-	return (true);
+	return (value > 0);
 }
 bool isValidHostname(const std::string& hostname)
 {
@@ -417,7 +417,7 @@ eParseResult HttpRequestParser::parseRequestLineAndHeaders(HttpRequest& tmp, siz
 	}
 	std::string headers = _unparsedBuffer.substr(requestLineEnd + 2, headersSize); // not including \r\n\r\n
 	_errorStatusCode = parseHeaders(headers, tmp);
-	if (_errorStatusCode)
+	if (_errorStatusCode != STATUS_DEFAULT)
 		return (PARSE_ERROR);
 	return (PARSE_SUCCESS);
 }
@@ -527,6 +527,7 @@ bool isValidExtension(const std::string& extension)
 			return (isValidQuotedString(value));
 		return (isValidHttpToken(value));
 	}
+	return (true);
 }
 
 bool isValidChunkExtension(const std::string& chunkExtension)
@@ -555,7 +556,7 @@ bool isValidChunkExtension(const std::string& chunkExtension)
 	return (true);
 }
 //! need to validate trailer field names according to HTTP token rules
-bool isValidTrailerName(const std::string& name)
+bool isValidTrailerFieldName(const std::string& name)
 {
 	if (name.empty())
 		return (false);
@@ -566,6 +567,11 @@ eParseResult HttpRequestParser::parseTransferEncoding(HttpRequest &tmp,
 	const VectorPairString& transferEncodingHeaders,
 	size_t& parsedBytes)
 {
+	if (tmp.getHttpVersion() != "HTTP/1.1")
+	{
+		_errorStatusCode = STATUS_BAD_REQUEST;
+		return (PARSE_ERROR);
+	}
 	std::stringstream valueStream;
 	std::vector<std::string> tokens;
 	std::string tokenStr;
@@ -610,13 +616,13 @@ eParseResult HttpRequestParser::parseTransferEncoding(HttpRequest &tmp,
 	}
 	for (const auto& t :tokens)
 	{
-			if (!isValidTransferEncodingToken(t))
-				return (PARSE_ERROR);
+		if (!isValidTransferEncodingToken(t))
+			return (PARSE_ERROR);
 	}
 	size_t pos = _unparsedBuffer.find("\r\n\r\n", parsedBytes); // find end of encoded body
-	pos += 4; // move past the "\r\n\r\n" after headers
 	if (pos == std::string::npos)
 		return (PARSE_INCOMPLETE);
+	pos += 4; // move past the "\r\n\r\n" after headers
 	std::string encodedBody = _unparsedBuffer.substr(parsedBytes, pos - parsedBytes); //!check
 	parsedBytes = pos;
 
@@ -665,13 +671,12 @@ eParseResult HttpRequestParser::parseTransferEncoding(HttpRequest &tmp,
 		body += chunkData;
 	}
 	tmp.setBody(body);
-	//parse trailers
-	while (!encodedBody.empty())
+	while (!encodedBody.empty()) //parse rest, including trailers
 	{
 		size_t pos = encodedBody.find("\r\n");
 		if (pos == 0)
 		{
-			encodedBody = encodedBody.substr(2); // remove the empty line indicating end of trailers
+			encodedBody = encodedBody.substr(2);
 			break;
 		}
 		if (pos == std::string::npos)
@@ -695,12 +700,17 @@ eParseResult HttpRequestParser::parseTransferEncoding(HttpRequest &tmp,
 		}
 		std::string name = trailer.substr(0, posColon);
 		std::string value = trailer.substr(posColon + 1);
-		if (!isValidTrailerName(name) || !isValidHeaderValue(value))
+		if (!isValidTrailerFieldName(name) || !isValidHeaderValue(value))
 		{
 			_errorStatusCode = STATUS_BAD_REQUEST;
 			return (PARSE_ERROR);
 		}
-		tmp.addHeader({name, value});
+		tmp.addTrailer(PairString(name, value));
+	}
+	if (encodedBody.empty() == false)
+	{
+		_errorStatusCode = STATUS_BAD_REQUEST;
+		return (PARSE_ERROR);
 	}
 	return (PARSE_SUCCESS);
 }
@@ -782,7 +792,7 @@ eParseResult HttpRequestParser::parseRequest()
 		_parsedRequest = tmp;
 		removeParsedBytes(parsedBytes);
 	}
-	if (_errorStatusCode != STATUS_OK)
+	if (_errorStatusCode != STATUS_DEFAULT)
 		return (PARSE_ERROR);
 	return (result);
 }

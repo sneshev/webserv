@@ -157,3 +157,74 @@ void testHttpRequestParserHost4(void)
     "\r\n";
     runtest(buffer);
 }
+
+void testHttpRequestParserTransferEncoding1(void)
+{
+    std::string buffer =
+    "POST /upload HTTP/1.1\r\n"
+    "Host: localhost\r\n"
+    "Transfer-Encoding: chunked\r\n"
+    "\r\n"
+    "5\r\n"
+    "Hello\r\n"
+    "0\r\n"
+    "\r\n";
+    runtest(buffer);
+}
+
+void testHttpRequestParserTransferEncoding2(void)
+{
+    std::string buffer =
+    "POST /submit HTTP/1.1\r\n"
+    "Host: localhost:8080\r\n"
+    "Transfer-Encoding: chunked\r\n"
+    "\r\n"
+    "5\r\n"
+    "hello\r\n"
+    "6\r\n"
+    "world\r\n"
+    "0\r\n"
+    "\r\n";
+    runtest(buffer);
+}
+
+void testHttpRequestParserTransferEncoding3(void)
+{
+    std::string buffer =
+    "POST /submit HTTP/1.1\r\n"
+    "Host: localhost:8080\r\n"
+    "Transfer-Encoding: chunked\r\n"
+    "\r\n"
+    "0\r\n"
+    "\r\n";
+    runtest(buffer);
+}
+
+void testHttpRequestParserTransferEncoding4(void)
+{
+    std::string buffer =
+    "POST /submit HTTP/1.1\r\n"
+    "Host: localhost:8080\r\n"
+    "Transfer-Encoding: chunked\r\n"
+    "5;name=value\r\n"
+    "Hello\r\n"
+    "0\r\n"
+    "\r\n";
+    runtest(buffer);
+}
+
+void testHttpRequestParserTransferEncoding5(void)
+{
+    std::string buffer =
+    "POST /upload HTTP/1.1\r\n"
+    "Host: localhost\r\n"
+    "Transfer-Encoding: chunked\r\n"
+    "Trailer: Content-Digest\r\n"
+    "\r\n"
+    "5\r\n"
+    "Hello\r\n"
+    "0\r\n"
+    "Content-Digest: sha-256=:abc123:\r\n"
+    "\r\n";
+    runtest(buffer);
+}

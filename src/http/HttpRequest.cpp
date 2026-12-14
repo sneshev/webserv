@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/23 15:58:00 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/14 14:36:43 by yaepark          ###   ########.fr       */
+/*   Updated: 2026/12/14 20:23:07 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -117,6 +117,47 @@ int HttpRequest::countHeader(const std::string& headerName) const
 	for (const auto& h : _headers)
 	{
 		if (isEqualIgnoreCase(h.first, headerName))
+			count++;
+	}
+	return (count);
+}
+
+void HttpRequest::setTrailers(const VectorPairString& trailers)
+{
+	_trailers = trailers;
+}
+
+const VectorPairString& HttpRequest::getAllTrailers() const
+{
+	return (_trailers);
+}
+
+void HttpRequest::addTrailer(const PairString& singleTrailer)
+{
+	_trailers.push_back(singleTrailer);
+}
+
+VectorPairString HttpRequest::searchTrailers(const std::string& trailerName) const
+{
+	VectorPairString result;
+
+	for (const PairString& trailerPair : _trailers)
+	{
+		if (isEqualIgnoreCase(trailerPair.first, trailerName))
+		{
+			result.push_back(trailerPair);
+		}
+	}
+	return (result);
+}
+
+
+int HttpRequest::countTrailer(const std::string& trailerName) const
+{
+	int count = 0;
+	for (const auto& t : _trailers)
+	{
+		if (isEqualIgnoreCase(t.first, trailerName))
 			count++;
 	}
 	return (count);

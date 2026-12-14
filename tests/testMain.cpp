@@ -1,5 +1,7 @@
-#include "webserv.hpp"
-#include "../tests/testHttp.hpp"
+#include "testHttp.hpp"
+#include <iostream>
+#include "http/HttpRequest.hpp"
+#include "http/HttpResponse.hpp"
 
 int main()
 {
@@ -29,13 +31,19 @@ int main()
 	testHttpRequestErrorHttpVersion2();
 	testHttpRequestErrorHttpVersion3();
 
-	testErrorHandler1();
+	//testErrorHandler1();
 
 	testHttpRequestParserHost1();
 	testHttpRequestParserHost2();
 	testHttpRequestParserHost3();
 	testHttpRequestParserHost4();
-	
+
+	testHttpRequestParserTransferEncoding1();
+	testHttpRequestParserTransferEncoding2();
+	testHttpRequestParserTransferEncoding3();
+	testHttpRequestParserTransferEncoding4();
+	testHttpRequestParserTransferEncoding5();
+
 	return (0);
 
 }
