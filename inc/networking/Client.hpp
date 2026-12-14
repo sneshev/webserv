@@ -12,11 +12,12 @@ class ServerConfig;
 class Client
 {
 	public:
-		Client(int client, const ServerConfig& config);
+		Client();
+		// Client(int client, const ServerConfig& config);
 		~Client();
 
 	private:
-		HttpRequestParser		_httpParser;
-		std::deque<HttpRequest>	_httpRequest;
-		std::deque<HttpResponse>
+		HttpRequestParser			_httpParser;
+		std::deque<HttpRequest>		_httpRequest;
+		std::deque<HttpResponse>	_httpresponse;
 };

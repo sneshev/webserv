@@ -1,3 +1,4 @@
+#include "ServerConfig.hpp"
 #include "Server.hpp"
 
 int main()

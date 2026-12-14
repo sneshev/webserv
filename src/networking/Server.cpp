@@ -35,10 +35,10 @@ void Server::setupListeners(const std::vector<ServerConfig>& serverConfigs)
 			if (status)
 				throw std::runtime_error(gai_strerror(status));
 
-			std::unique_ptr<addrinfo, AddrInfoDeleter> uniqueRes(res);
+			std::unique_ptr<addrinfo, AddrinfoDeleter> uniqueRes(res);
 			for (struct addrinfo* ai = uniqueRes.get(); ai != nullptr; ai = ai->ai_next)
 			{
-				Listener listener(ai->ai_addr, serverConfig);
+				Listener listener(ai, serverConfig);
 
 				createListeningSocket(listener);
 				bindListeningSocket(listener);
@@ -60,7 +60,7 @@ void Server::createListeningSocket(Listener& listener)
 
 void Server::bindListeningSocket(Listener& listener)
 {
-	if (bind(listener.fd, &listener.sockadd, listener.sockadd.addrlen) == ERROR)
+	if (bind(listener.fd, listener.sockadd, sizeof(*(listener.sockadd))) == ERROR)
 		throw std::runtime_error(strerror(errno));
 }
 

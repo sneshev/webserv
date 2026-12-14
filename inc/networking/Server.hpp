@@ -14,6 +14,8 @@
 #include <sys/epoll.h>
 #include <exception>
 #include <string>
+#include <string.h>
+#include <errno.h>
 #include <memory>
 
 #define ERROR -1
@@ -27,17 +29,25 @@
 struct Listener
 {
 	int					fd;
-	struct sockadd		ai_addr;
-	// std::string			host;
-	// int					port;
+	sockaddr_in			ipv4{};
+	sockaddr_in6		ipv6{};
+	sockaddr*			sockadd = nullptr;
 	const ServerConfig&	config;
 	
 	// PROBABLY NOT ALLOWED TO HAVE A FUCTION DEFINITION IS HEADER
-	Listener(struct sockadd ai_addr, const ServerConfig& config)
+	Listener(const addrinfo* ai, const ServerConfig& config)
 	:	fd(-1),
-		ai_addr(ai_addr),
 		config(config)
-	{}
+	{
+		if (ai->ai_family == AF_INET) {
+			ipv4 = *reinterpret_cast<sockaddr_in *>(ai->ai_addr);
+			sockadd = reinterpret_cast<sockaddr *>(&ipv4);
+		}
+		else if (ai->ai_family == AF_INET6) {
+			ipv6 = *reinterpret_cast<sockaddr_in6 *>(ai->ai_addr);
+			sockadd = reinterpret_cast<sockaddr *>(&ipv6);
+		}
+	}
 };
 
 class Server
