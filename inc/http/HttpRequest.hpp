@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/16 14:07:07 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/01 12:45:05 by yaepark          ###   ########.fr       */
+/*   Updated: 2026/12/14 14:35:59 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -51,6 +51,7 @@ class HttpRequest
 
 	void addHeader(const PairString& singleHeader);
 	VectorPairString searchHeaders(const std::string& headerName) const;
+	int countHeader(const std::string& headerName) const;
 
 	void resetRequest();
 };

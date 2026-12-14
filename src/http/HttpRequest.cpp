@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/23 15:58:00 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/01 14:29:07 by yaepark          ###   ########.fr       */
+/*   Updated: 2026/12/14 14:36:43 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -109,4 +109,15 @@ void HttpRequest::resetRequest()
 	_httpVersion.clear();
 	_headers.clear();
 	_body.clear();
+}
+
+int HttpRequest::countHeader(const std::string& headerName) const
+{
+	int count = 0;
+	for (const auto& h : _headers)
+	{
+		if (isEqualIgnoreCase(h.first, headerName))
+			count++;
+	}
+	return (count);
 }
