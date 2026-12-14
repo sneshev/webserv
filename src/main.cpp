@@ -2,9 +2,11 @@
 #include "ServerConfig.hpp"
 #include "Server.hpp"
 
-int main()
+int main(int argc, char* argv[])
 {
-	std::vector<ServerConfig> serverConfigs = getServerConfigurations("test");
+	const char *file;
+	argc == 1 ? file = "config/example.conf" : file = argv[1];
+	std::vector<ServerConfig> serverConfigs = getServerConfigurations(file);
 
 	try
 	{
