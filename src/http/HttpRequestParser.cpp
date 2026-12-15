@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/03 15:14:12 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/14 21:07:00 by yaepark          ###   ########.fr       */
+/*   Updated: 2026/12/15 15:26:31 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -101,16 +101,115 @@ eStatusCode checkHttpVersion(const std::string httpVersion)
 		return (STATUS_DEFAULT);
 	return (STATUS_HTTP_VERSION_NOT_SUPPORTED);
 }
+void parseOriginForm(const std::string& str, HttpRequest& tmp)
+{
+	size_t pos = str.find("?");
+	if (pos != std::string::npos)
+	{
+		tmp.setPath(str.substr(0, pos));
+		tmp.setQuery(str.substr(pos + 1));
+	}
+	else
+	{
+		tmp.setPath(str);
+		tmp.setQuery("");
+	}
+}
+
+//! not finished
+bool isValidAuthority(const std::string& authority)
+{
+	if (authority.empty())
+		return (false);
+	// Add further validation rules for authority if needed
+	return (true);
+}
+
+eStatusCode parseAbsoluteForm(const std::string& str, HttpRequest& tmp)
+{
+
+	size_t schemeEnd = str.find("://");
+	std::string scheme = str.substr(0, schemeEnd);
+	size_t authorityStart = schemeEnd + 3; // skip "://"
+	size_t authorityEnd = str.find_first_of("/?", authorityStart);
+	std::string authority = str.substr(authorityStart, authorityEnd - authorityStart);
+	if (!isValidAuthority(authority))
+		return (STATUS_BAD_REQUEST);
+	tmp.setPath(str.substr(authorityEnd));
+	tmp.setQuery("");
+	return (STATUS_DEFAULT);
+}
+//!need to finish and test
+bool isValidRequestTarget(const std::string& requestTarget)
+{
+	if (requestTarget.empty())
+		return (false);
+	if (requestTarget.size() > MAX_REQUEST_TARGET_SIZE)
+		return (false);
+	std::string allowedCharacters = "-._~!$&'()*+,;=:@/?%";
+	int hexCount = 0;
+	for (unsigned char r : requestTarget)
+	{
+		if (hexCount)
+		{
+			if (!isxdigit(r))
+				return (false);
+			hexCount--;
+			continue;
+		}
+		if (isalnum (r))
+			continue;
+		if (r == '%')
+		{
+			hexCount = 2;
+			continue;
+		}
+		if (allowedCharacters.find(r) == std::string::npos)
+			return (false);
+	}
+	return (true);
+
+}
+
+eStatusCode parseRequestTarget(const std::string& requestTarget, HttpRequest& tmp)
+{
+	eStatusCode status = STATUS_DEFAULT;
+	if (!isValidRequestTarget(requestTarget))
+		return (STATUS_BAD_REQUEST);
+	if (requestTarget.find("/") == 0) //origin form
+		parseOriginForm(requestTarget, tmp);
+	else if (requestTarget.find("http://") == 0 ||
+		requestTarget.find("https://") == 0) // absolute form
+	{
+		status = parseAbsoluteForm(requestTarget, tmp);
+	}
+	else if (requestTarget.find("*") == std::string::npos)
+	{
+		status = STATUS_NOT_IMPLEMENTED;
+	}
+	else
+		status = STATUS_BAD_REQUEST;
+	if (tmp.getPath().find("?") != std::string::npos)
+		status = STATUS_BAD_REQUEST;
+	return (status);
+}
 
 eStatusCode parseRequestLine(std::string requestLine, HttpRequest& tmp)
 {
+
+	eStatusCode status;
 	if (requestLine.empty())
 		return(STATUS_BAD_REQUEST);
+	if (requestLine.size() > MAX_REQUEST_LINE_SIZE)
+		return (STATUS_REQUEST_HEADER_FIELDS_TOO_LARGE);
 	tmp.setMethod(requestLine.substr(0, requestLine.find(" ")));
 	requestLine.erase(0, requestLine.find(" ") + 1);
 	if (!isValidMethod(tmp.getMethod()) || requestLine.empty())
 		return (STATUS_BAD_REQUEST);
 	tmp.setRequestTarget(requestLine.substr(0, requestLine.find(" ")));
+	status = parseRequestTarget(tmp.getRequestTarget(), tmp);
+	if (status != STATUS_DEFAULT)
+		return (status);
 	requestLine.erase(0, requestLine.find(" ") + 1);
 	if (requestLine.empty())
 		return (STATUS_BAD_REQUEST);
@@ -358,12 +457,17 @@ bool areValidHeaders(const HttpRequest& tmp)
 }
 eStatusCode parseHeaders(const std::string& headers, HttpRequest& tmp)
 {
+	if (headers.size() > MAX_HEADER_SIZE)
+		return (STATUS_REQUEST_HEADER_FIELDS_TOO_LARGE);
 	std::string remainingHeaders = headers;
+	int countHeaders = 0;
 	while (!remainingHeaders.empty())
 	{
 		size_t headerLineEnd = remainingHeaders.find("\r\n");
 		if (headerLineEnd == std::string::npos)
 			return(STATUS_BAD_REQUEST);
+		if (headerLineEnd > MAX_HEADER_LINE_SIZE)
+			return (STATUS_REQUEST_HEADER_FIELDS_TOO_LARGE);
 		std::string headerLine = remainingHeaders.substr(0, headerLineEnd);
 		if (headerLine.empty())
 			break;
@@ -389,6 +493,9 @@ eStatusCode parseHeaders(const std::string& headers, HttpRequest& tmp)
 			headerValue = headerValue.substr(headerValueStart, headerValueEnd - headerValueStart + 1);
 		}
  		tmp.addHeader(PairString(headerName, headerValue));
+		countHeaders++;
+		if (countHeaders > MAX_HEADER_COUNT)
+			return (STATUS_REQUEST_HEADER_FIELDS_TOO_LARGE);
 	}
 	if (!areValidHeaders(tmp))
 		return (STATUS_BAD_REQUEST);
@@ -560,6 +667,38 @@ bool isValidTrailerFieldName(const std::string& name)
 {
 	if (name.empty())
 		return (false);
+
+
+	std::vector<std::string> invalidNames =
+		{
+			"Content-Length",
+			"Transfer-Encoding",
+			"Host",
+			"Connection",
+			"Deflate",
+			"Compress",
+			"Identity",
+			"Trailer",
+			"Keep-Alive",
+			"TE",
+			"Upgrade",
+			"Authorization",
+			"Proxy-Authorization",
+			"Proxy-Authenticate",
+			"WWW-Authenticate",
+			"Content-Type",
+			"Content-Encoding",
+			"Content-Range",
+			"Expect",
+			"Cache-Control",
+			"Max-Forwards"
+		};
+
+	for (const auto& n : invalidNames)
+	{
+		if (isEqualIgnoreCase(name, n))
+			return (false);
+	}
 	return (isValidHttpToken(name));
 }
 // ! Check and reorganize
@@ -576,7 +715,6 @@ eParseResult HttpRequestParser::parseTransferEncoding(HttpRequest &tmp,
 	std::vector<std::string> tokens;
 	std::string tokenStr;
 	int countChunked = 0;
-
 	for (const auto& t : transferEncodingHeaders)
 	{
 		valueStream.clear(); // clear error flags from stream
@@ -625,8 +763,8 @@ eParseResult HttpRequestParser::parseTransferEncoding(HttpRequest &tmp,
 	pos += 4; // move past the "\r\n\r\n" after headers
 	std::string encodedBody = _unparsedBuffer.substr(parsedBytes, pos - parsedBytes); //!check
 	parsedBytes = pos;
-
 	std::string body;
+	size_t totalDecodedSize = 0;
 	while (!encodedBody.empty())
 	{
 		size_t pos = encodedBody.find("\r\n");
@@ -668,9 +806,16 @@ eParseResult HttpRequestParser::parseTransferEncoding(HttpRequest &tmp,
 			return (PARSE_ERROR);
 		}
 		encodedBody = encodedBody.substr(2); // remove the trailing "\r\n"
+		if (MAX_TRANSFER_ENCODING_SIZE - totalDecodedSize < chunkSize)
+		{
+			_errorStatusCode = STATUS_BAD_REQUEST;
+			return (PARSE_ERROR);
+		}
+		totalDecodedSize += chunkSize;
 		body += chunkData;
 	}
 	tmp.setBody(body);
+	int countTrailers = 0;
 	while (!encodedBody.empty()) //parse rest, including trailers
 	{
 		size_t pos = encodedBody.find("\r\n");
@@ -705,6 +850,12 @@ eParseResult HttpRequestParser::parseTransferEncoding(HttpRequest &tmp,
 			_errorStatusCode = STATUS_BAD_REQUEST;
 			return (PARSE_ERROR);
 		}
+		if (countTrailers >= MAX_TRAILER_SIZE)
+		{
+			_errorStatusCode = STATUS_BAD_REQUEST;
+			return (PARSE_ERROR);
+		}
+		countTrailers++;
 		tmp.addTrailer(PairString(name, value));
 	}
 	if (encodedBody.empty() == false)
@@ -728,6 +879,11 @@ eParseResult HttpRequestParser::parseContentLength(HttpRequest &tmp,
 		{
 			_errorStatusCode = STATUS_BAD_REQUEST;
 			return (PARSE_ERROR); //invalid value for Content-Length e.g. 10abc
+		}
+		if (contentLength > MAX_BODY_SIZE)
+		{
+			_errorStatusCode = STATUS_CONTENT_TOO_LARGE;
+			return (PARSE_ERROR);
 		}
 		if (contentLengthHeaders.size() > 1)
 		{
