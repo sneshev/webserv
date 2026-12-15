@@ -16,18 +16,9 @@ EpollManager::~EpollManager()
 		close(_epollFd);
 }
 
-epoll_event EpollManager::createEvent(uint32_t events, int fd)
+void EpollManager::add(int fd, uint32_t events)
 {
-	epoll_event ev;
-	ev.events = events;
-	ev.data.fd = fd;
-
-	return ev;
-}
-
-void EpollManager::add(int fd)
-{
-	epoll_event ev = createEvent(EPOLLIN, fd);
+	epoll_event ev = createEvent(events, fd);
 	if (epoll_ctl(_epollFd, EPOLL_CTL_ADD, fd, &ev) == ERROR)
 		throw std::runtime_error(strerror(errno));
 

@@ -88,3 +88,18 @@ void	ListenerManager::closeListeners()
 		close(entry.first);
 	}
 }
+
+bool	ListenerManager::isListener(int fd) const
+{
+	return (_listeners.find(fd) != _listeners.end());
+}
+
+const Listener&	ListenerManager::getListener(int fd) const
+{
+	return _listeners.at(fd);
+}
+
+const std::unordered_map<int, Listener>	ListenerManager::getListeners() const
+{
+	return _listeners;
+}

@@ -1,6 +1,6 @@
 #include "Client.hpp"
 
-Client::Client()
+Client::Client(int fd, const ServerConfig& serverConfig) : _fd(fd), _serverConfig(serverConfig)
 {}
 
 Client::~Client()

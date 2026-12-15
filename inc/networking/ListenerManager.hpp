@@ -19,6 +19,10 @@ class ListenerManager
 		ListenerManager(const std::vector<ServerConfig>& serverConfigs);
 		~ListenerManager();
 
+		bool									isListener(int fd) const;
+		const Listener&							getListener(int fd) const;
+		const std::unordered_map<int, Listener>	getListeners() const;
+
 	private:
 		void	createSocket(Listener& listener);
 		void	bindSocket(Listener& listener);

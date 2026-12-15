@@ -1,79 +1,29 @@
 #pragma once
 
-#include "Client.hpp"
-#include "ServerConfig.hpp"
+#include "ListenerManager.hpp"
+#include "ClientManager.hpp"
 #include "EpollManager.hpp"
-#include "utils.hpp"
 
-#include <iostream>
-#include <unordered_map>
-#include <vector>
-#include <unistd.h>
-#include <sys/socket.h>
-#include <fcntl.h>
-#include <netinet/in.h>
-#include <netdb.h>
-#include <sys/epoll.h>
-#include <exception>
-#include <string>
-#include <string.h>
-#include <errno.h>
-#include <memory>
-
-#define ERROR -1
-#define MAX_CLIENTS 2
-#define CONNECTION_CLOSED 0
-#define IPV4 AF_INET
-// #define IPV4 PF_INET
-
-
-struct Listener
-{
-	int					fd = -1;
-	sockaddr_storage 	address{};
-	socklen_t			addr_len = 0;
-	const ServerConfig&	config;
-	
-	// PROBABLY NOT ALLOWED TO HAVE A FUCTION DEFINITION IS HEADER
-	Listener(const addrinfo* ai, const ServerConfig& config)
-	: config(config)
-	{
-		addr_len = static_cast<socklen_t>(ai->ai_addrlen);
-		memcpy(&address, ai->ai_addr, ai->ai_addrlen);
-	}
-};
 
 class Server
 {
+	private:
+		ListenerManager	_listenerManager;
+		ClientManager	_clientManager;
+		EpollManager	_epollManager;
+
 	public:
 		Server(const std::vector<ServerConfig>& serverConfigs);
 		~Server();
 
 		void	run();
 
-
 	private:
-		// listener manager
-		// client manager
-		std::unordered_map<int, Listener>	_listeners;
-		std::unordered_map<int, Client>		_clients;
-		EpollManager						_epollManager;
-
-
-		void	createListener(const addrinfo* ai, const ServerConfig& serverConfig);
-		void	setupListeners(const std::vector<ServerConfig>& serverConfigs);
-		void	createListeningSocket(Listener& listener);
-		void	bindListeningSocket(Listener& listener);
-		void	listenListeningSocket(Listener& listener);
-		void	acceptClient();
-		bool	isListenerEvent(int fd);
+		void	startListeners();
+		void	stopListeners();
+		void	handleListenerEvent(const epoll_event& event);
+		void	handleClientEvent(const epoll_event& event);
 		bool	handleEvents(const EpollResult& epollResult);
-		void	clientShutdown(int fd);
-		void	closeListeners();
-		void	closeClients();
-		void	shutdown(int error);
-};
+		void	shutdown();
 
-
-// HELPERS
-
+}

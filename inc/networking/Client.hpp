@@ -6,14 +6,14 @@
 #include "HttpResponse.hpp"
 
 #include <deque>
+#include <string>
 
 class ServerConfig;
 
 class Client
 {
 	public:
-		Client();
-		// Client(int client, const ServerConfig& config);
+		Client(int fd, const ServerConfig& config);
 		~Client();
 
 		void	receiveData();
@@ -23,6 +23,7 @@ class Client
 		int							_fd;
 		HttpRequestParser			_httpParser;
 		std::deque<HttpRequest>		_httpRequest;
-		std::deque<HttpResponse>	_httpresponse;
+		std::deque<std::string>		_httpresponse;
+		const ServerConfig&			_serverConfig;
 
 };

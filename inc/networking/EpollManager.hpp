@@ -1,5 +1,7 @@
 #pragma once
 
+#include "utils.hpp"
+
 #include <iostream>
 #include <unistd.h>
 #include <exception>
@@ -22,14 +24,10 @@ class EpollManager
 		EpollManager();
 		~EpollManager();
 
-		void		add(int fd);
+		void		add(int fd, uint32_t events);
 		void		modify(int fd, uint32_t events);
 		EpollResult	waitForEvents();
 
 	private:
 		int _epollFd = -1;
-
-		epoll_event EpollManager::createEvent(uint32_t events, int fd);
-
-	
 };
