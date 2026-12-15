@@ -1,5 +1,11 @@
 #include "utils.hpp"
 
+void AddrinfoDeleter::operator()(addrinfo* res) const
+{
+	if (res)
+		freeaddrinfo(res);
+}
+
 epoll_event createEvent(uint32_t events, int fd)
 {
 	epoll_event ev;

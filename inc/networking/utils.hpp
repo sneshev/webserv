@@ -4,5 +4,10 @@
 #include <sys/socket.h>
 #include <netdb.h>
 
-epoll_event createEvent(uint32_t events, int fd);
-addrinfo createHints();
+struct AddrinfoDeleter
+{
+	void operator()(addrinfo* res) const;
+};
+
+epoll_event	createEvent(uint32_t events, int fd);
+addrinfo	createHints();

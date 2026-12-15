@@ -230,15 +230,6 @@ bool Server::handleEpoll(int ready, epoll_event* events)
 	return true;
 }
 
-epoll_event createEvent(uint32_t events, int fd)
-{
-	epoll_event ev;
-	ev.events = events;
-	ev.data.fd = fd;
-
-	return ev;
-}
-
 void Server::run()
 {
 	struct epoll_event events[MAX_EVENTS];

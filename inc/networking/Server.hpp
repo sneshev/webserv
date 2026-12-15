@@ -2,6 +2,8 @@
 
 #include "Client.hpp"
 #include "ServerConfig.hpp"
+#include "EpollManager.hpp"
+#include "utils.hpp"
 
 #include <iostream>
 #include <unordered_map>
@@ -20,7 +22,6 @@
 
 #define ERROR -1
 #define MAX_CLIENTS 2
-#define MAX_EVENTS 1024
 #define CONNECTION_CLOSED 0
 #define IPV4 AF_INET
 // #define IPV4 PF_INET
@@ -47,34 +48,32 @@ class Server
 	public:
 		Server(const std::vector<ServerConfig>& serverConfigs);
 		~Server();
-		void run();
+
+		void	run();
+
 
 	private:
-		// make listeners be a vunordered map too?
-		std::vector<Listener>			_listeners;
-		std::unordered_map<int, Client>	_clients;
-		EpollManager					_epollManager;
+		// listener manager
+		// client manager
+		std::unordered_map<int, Listener>	_listeners;
+		std::unordered_map<int, Client>		_clients;
+		EpollManager						_epollManager;
 
-		void setupListeners(const std::vector<ServerConfig>& serverConfigs);
-		void createListeningSocket(Listener& listener);
-		void bindListeningSocket(Listener& listener);
-		void listenListeningSocket(Listener& listener);
-		void acceptClient();
-		void receiveData();
-		void sendData();
-		void closeListeners();
-		void clientShutdown(int client);
-		void shutdown(int error);
+
+		void	createListener(const addrinfo* ai, const ServerConfig& serverConfig);
+		void	setupListeners(const std::vector<ServerConfig>& serverConfigs);
+		void	createListeningSocket(Listener& listener);
+		void	bindListeningSocket(Listener& listener);
+		void	listenListeningSocket(Listener& listener);
+		void	acceptClient();
+		bool	isListenerEvent(int fd);
+		bool	handleEvents(const EpollResult& epollResult);
+		void	clientShutdown(int fd);
+		void	closeListeners();
+		void	closeClients();
+		void	shutdown(int error);
 };
 
 
 // HELPERS
-struct AddrinfoDeleter
-{
-	void operator()(addrinfo* res) const {
-		if (res)
-			freeaddrinfo(res);
-	}
-};
 
-epoll_event createEvent(uint32_t events, int fd);

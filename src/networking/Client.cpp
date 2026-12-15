@@ -5,3 +5,9 @@ Client::Client()
 
 Client::~Client()
 {}
+
+void	Client::receiveData()
+{}
+
+void	Client::sendData()
+{}

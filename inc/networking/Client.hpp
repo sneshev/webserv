@@ -16,8 +16,13 @@ class Client
 		// Client(int client, const ServerConfig& config);
 		~Client();
 
+		void	receiveData();
+		void	sendData();
+
 	private:
+		int							_fd;
 		HttpRequestParser			_httpParser;
 		std::deque<HttpRequest>		_httpRequest;
 		std::deque<HttpResponse>	_httpresponse;
+
 };
