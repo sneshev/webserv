@@ -20,6 +20,9 @@ struct EpollResult
 
 class EpollManager
 {
+	private:
+		int _epollFd = -1;
+
 	public:
 		EpollManager();
 		~EpollManager();
@@ -27,7 +30,4 @@ class EpollManager
 		void		add(int fd, uint32_t events);
 		void		modify(int fd, uint32_t events);
 		EpollResult	waitForEvents();
-
-	private:
-		int _epollFd = -1;
 };

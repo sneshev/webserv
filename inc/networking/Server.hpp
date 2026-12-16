@@ -11,6 +11,7 @@ class Server
 		ListenerManager	_listenerManager;
 		ClientManager	_clientManager;
 		EpollManager	_epollManager;
+		bool			_listenersPaused = false;
 
 	public:
 		Server(const std::vector<ServerConfig>& serverConfigs);
@@ -18,12 +19,16 @@ class Server
 
 		void	run();
 
+		// TEMP
+		// void	printListeners() const;
+
 	private:
 		void	startListeners();
-		void	stopListeners();
+		void	pauseListeners();
+		void	resumeListeners();
+		bool	handleEpollin(int fd);
+		bool	handleEpollout(int fd);
 		void	handleListenerEvent(const epoll_event& event);
 		void	handleClientEvent(const epoll_event& event);
 		bool	handleEvents(const EpollResult& epollResult);
-		void	shutdown();
-
-}
+};

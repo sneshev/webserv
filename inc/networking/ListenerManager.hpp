@@ -22,6 +22,9 @@ class ListenerManager
 		bool									isListener(int fd) const;
 		const Listener&							getListener(int fd) const;
 		const std::unordered_map<int, Listener>	getListeners() const;
+		void									handleListenerDown(int fd);
+		void									closeListeners();
+
 
 	private:
 		void	createSocket(Listener& listener);
@@ -29,6 +32,5 @@ class ListenerManager
 		void	listenSocket(Listener& listener);
 		void	createListener(const addrinfo* ai, const ServerConfig& serverConfig);
 		void	setupListeners(const std::vector<ServerConfig>& serverConfigs);
-		void	closeListeners();
 };
 

@@ -4,7 +4,9 @@ ClientManager::ClientManager()
 {}
 
 ClientManager::~ClientManager()
-{}
+{
+	closeClients();
+}
 
 int	ClientManager::acceptClient(int fd, const ServerConfig& serverConfig)
 {
@@ -26,17 +28,21 @@ int	ClientManager::acceptClient(int fd, const ServerConfig& serverConfig)
 
 void	ClientManager::handleClientRead(int fd)
 {
-
+	Client& client = getClient(fd);
+	client.handleRead();
 }
 
 void	ClientManager::handleClientSend(int fd)
 {
-
+	Client& client = getClient(fd);
+	client.handleSend();
 }
 
 void	ClientManager::handleClientDown(int fd)
 {
-
+	std::cout << "Closing client with fd " << fd << "\n";
+	close(fd);
+	_clients.erase(fd);
 }
 
 const char* ClientManager::TooManyClientsException::what() const noexcept
@@ -47,4 +53,28 @@ const char* ClientManager::TooManyClientsException::what() const noexcept
 bool	ClientManager::isClientMax() const
 {
 	return (_clients.size() == MAX_CLIENTS);
+}
+
+const Client&	ClientManager::getClient(int fd) const
+{
+	return _clients.at(fd);
+}
+
+bool	ClientManager::hasPendingResponse(int fd) const
+{
+	return getClient(fd).hasPendingResponse();
+}
+
+void	ClientManager::closeClients()
+{
+	for (std::pair<const int, Client>& entry: _clients)
+	{
+		std::cout << "Closing client with fd " << entry.first << "\n";
+		close(entry.first);
+	}
+}
+
+Client&	ClientManager::getClient(int fd)
+{
+	return _clients.at(fd);
 }

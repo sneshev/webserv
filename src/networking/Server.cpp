@@ -7,74 +7,132 @@ Server::Server(const std::vector<ServerConfig>& serverConfigs)
 }
 
 Server::~Server()
-{
-
-}
+{}
 
 void	Server::startListeners()
 {
-	if (_clientManager.isClientMax())
-		return;
-
 	const std::unordered_map<int, Listener>& listeners = _listenerManager.getListeners();
 
-	for (const std::pair<int, Listener>& entry: listeners)
+	for (const std::pair<const int, Listener>& entry: listeners)
 	{
 		_epollManager.add(entry.first, EPOLLIN);
 	}
 }
 
-void	Server::stopListeners()
+void	Server::pauseListeners()
 {
 	const std::unordered_map<int, Listener>& listeners = _listenerManager.getListeners();
 
-	for (const std::pair<int, Listener>& entry: listeners)
+	for (const std::pair<const int, Listener>& entry: listeners)
 	{
-		_epollManager.add(entry.first, 0);
+		_epollManager.modify(entry.first, 0);
 	}
+
+	_listenersPaused = true;
+}
+
+void	Server::resumeListeners()
+{
+	const std::unordered_map<int, Listener>& listeners = _listenerManager.getListeners();
+
+	for (const std::pair<const int, Listener>& entry: listeners)
+	{
+		_epollManager.modify(entry.first, EPOLLIN);
+	}
+
+	_listenersPaused = false;
 }
 
 void	Server::handleListenerEvent(const epoll_event& event)
 {
-	const Listener& listener = _listenerManager.getListener(event.data.fd);
+	std::cout << "\n==RECEIVED EPOLLIN LISTENER==\n";
+	int fd = event.data.fd;
 
+	if (event.events & EPOLLERR) {
+		std::cerr << "\n==RECEIVED EPOLLERR==\n";
+		_listenerManager.handleListenerDown(fd);
+		return;
+	}
+
+	const Listener& listener = _listenerManager.getListener(fd);
 	try
 	{
-		int clientFd = _clientManager.acceptClient(event.data.fd, listener.config);
+		int clientFd = _clientManager.acceptClient(fd, listener.config);
 		_epollManager.add(clientFd, EPOLLIN);
 	}
 	catch(const ClientManager::TooManyClientsException& e)
 	{
-		_epollManager.modify(event.data.fd, 0);
-		stopListeners();
-		std::cerr << e.what() << "\n";
+		pauseListeners();
+		std::cerr << "Error: " << e.what() << "\n";
 		return;
 	}
 }
 
-void	Server::handleClientEvent(const epoll_event& event)
+bool	Server::handleEpollin(int fd)
 {
-	if (event.events & EPOLLIN) {
-		std::cout << "\n==RECEIVED EPOLLIN==\n";
-		_clientManager.handleClientRead(event.data.fd);
+	std::cout << "\n==RECEIVED EPOLLIN==\n";
+
+	try 
+	{
+		_clientManager.handleClientRead(fd);
 	}
-	if (event.events & EPOLLOUT) {
-		std::cout << "\n==RECEIVED EPOLLOUT==\n";
-		_clientManager.handleClientSend(event.data.fd);
-	}
-	if (event.events & EPOLLHUP || event.events & EPOLLRDHUP) {
-		std::cout << "\n==RECEIVED EPOLL-HANGUP==\n";
-		_clientManager.handleClientDown(event.data.fd);
-		startListeners();
-		return;
-	}
-	if (event.events & EPOLLERR) {
-		std::cout << "\n==RECEIVED EPOLLERR==\n";
-		_clientManager.handleClientDown(event.data.fd);
-		startListeners();
-		return;
+	catch (const Client::ClientDisconnectException& e)
+	{
+		std::cout << "\n-Client disconnect-\n";
+		_clientManager.handleClientDown(fd);
+		if (_listenersPaused)
+			resumeListeners();
+		return false;
 	}
 
+	if (_clientManager.hasPendingResponse(fd))
+		_epollManager.modify(fd, EPOLLIN | EPOLLOUT);
+
+	return true;
+}
+
+bool	Server::handleEpollout(int fd)
+{
+	std::cout << "\n==RECEIVED EPOLLOUT==\n";
+
+	try
+	{
+		_clientManager.handleClientSend(fd);
+	}
+	catch (const Client::ClientDisconnectException& e)
+	{
+		std::cout << "\n-Client disconnect-\n";
+		_clientManager.handleClientDown(fd);
+		if (_listenersPaused)
+			resumeListeners();
+		return false;
+	}
+
+	if (!_clientManager.hasPendingResponse(fd))
+		_epollManager.modify(fd, EPOLLIN);
+
+	return true;
+}
+
+void	Server::handleClientEvent(const epoll_event& event)
+{
+	int fd = event.data.fd;
+
+	if (event.events & EPOLLIN) {
+		if (!handleEpollin(fd))
+			return;
+	}
+	if (event.events & EPOLLOUT) {
+		if (!handleEpollout(fd))
+			return;
+	}
+	if (event.events & EPOLLHUP || event.events & EPOLLERR)
+	{
+		std::cerr << "\n==RECEIVED A CLIENT DISCONNECT/ERROR==\n";
+		_clientManager.handleClientDown(fd);
+		startListeners();
+		return;
+	}
 }
 
 bool	Server::handleEvents(const EpollResult& epollResult)
@@ -89,6 +147,7 @@ bool	Server::handleEvents(const EpollResult& epollResult)
 		else
 			handleClientEvent(event);
 	}
+	return true;
 }
 
 void	Server::run()
@@ -101,13 +160,18 @@ void	Server::run()
 		if (epollResult.readyEvents == ERROR)
 			throw std::runtime_error(strerror(errno));
 
-		if (!handleEvents(epollResult))
-			break;
-	}
+		handleEvents(epollResult);
+		// if (!handleEvents(epollResult))
+		// 	break;
 	}
 }
 
-void	Server::shutdown()
-{
+// void	Server::printListeners() const
+// {
+// 	const std::unordered_map<int, Listener>& listeners = _listenerManager.getListeners();
+// 	for (const std::pair<const int, Listener>& entry: listeners)
+// 	{
+// 		entry.second.printListener("Listener");
+// 	}
+// }
 
-}

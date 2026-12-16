@@ -22,7 +22,7 @@ void EpollManager::add(int fd, uint32_t events)
 	if (epoll_ctl(_epollFd, EPOLL_CTL_ADD, fd, &ev) == ERROR)
 		throw std::runtime_error(strerror(errno));
 
-	std::cout << "Succesfully added fd " << fd << "to epoll\n";
+	std::cout << "Succesfully added fd " << fd << " to epoll\n";
 }
 
 void EpollManager::modify(int fd, uint32_t events)

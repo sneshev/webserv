@@ -10,7 +10,7 @@ ListenerManager::ListenerManager(const std::vector<ServerConfig>& serverConfigs)
 	catch(const std::exception& e)
 	{
 		closeListeners();
-		std::cerr << e.what() << '\n';
+		std::cerr << "Error: " << e.what() << '\n';
 		throw std::runtime_error("ListenerManager failed to setup");
 	}
 }
@@ -80,15 +80,6 @@ void	ListenerManager::setupListeners(const std::vector<ServerConfig>& serverConf
 	}
 }
 
-void	ListenerManager::closeListeners()
-{
-	for (const std::pair<int, Listener>& entry: _listeners)
-	{
-		entry.second.printListener("Closing listener");
-		close(entry.first);
-	}
-}
-
 bool	ListenerManager::isListener(int fd) const
 {
 	return (_listeners.find(fd) != _listeners.end());
@@ -102,4 +93,23 @@ const Listener&	ListenerManager::getListener(int fd) const
 const std::unordered_map<int, Listener>	ListenerManager::getListeners() const
 {
 	return _listeners;
+}
+
+void	ListenerManager::handleListenerDown(int fd)
+{
+	// JUST FOR PRINTING
+	const Listener& listener = getListener(fd);
+	listener.printListener("Closing listener");
+
+	close(fd);
+	_listeners.erase(fd);
+}
+
+void	ListenerManager::closeListeners()
+{
+	for (std::pair<const int, Listener>& entry: _listeners)
+	{
+		entry.second.printListener("Closing listener");
+		close(entry.first);
+	}
 }

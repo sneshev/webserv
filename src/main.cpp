@@ -11,10 +11,12 @@ int main(int argc, char* argv[])
 	try
 	{
 		Server webserv(serverConfigs);
+		webserv.run();
 	}
 	catch(const std::exception& e)
 	{
-		std::cerr << e.what() << '\n';
+		std::cerr << "ERROR: " << e.what() << '\n';
 		return 1;
 	}
+	std::cout << "Returning nicely\n";
 }

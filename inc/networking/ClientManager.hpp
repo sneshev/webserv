@@ -3,6 +3,7 @@
 #include "Client.hpp"
 #include "utils.hpp"
 
+#include <iostream>
 #include <unordered_map>
 #include <exception>
 #include <string.h>
@@ -24,15 +25,22 @@ class ClientManager
 		ClientManager();
 		~ClientManager();
 
-		int		acceptClient(int fd, const ServerConfig& serverConfig);
-		void	handleClientRead(int fd);
-		void	handleClientSend(int fd);
-		void	handleClientDown(int fd);
-		bool	isClientMax() const;
+		int				acceptClient(int fd, const ServerConfig& serverConfig);
+		void			handleClientRead(int fd);
+		void			handleClientSend(int fd);
+		void			handleClientDown(int fd);
+		bool			isClientMax() const;
+		const Client&	getClient(int fd) const;
+		void			closeClients();
+		bool			hasPendingResponse(int fd) const;
+
 
 		class TooManyClientsException : std::exception
 		{
 			public:
 				virtual const char* what() const noexcept;
-		}
-}
+		};
+
+	private:
+		Client&	getClient(int fd);
+};
