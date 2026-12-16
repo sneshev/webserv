@@ -5,6 +5,7 @@
 #include "HttpRequest.hpp"
 #include "HttpResponse.hpp"
 
+#include <iostream>
 #include <deque>
 #include <string>
 #include <sys/socket.h>

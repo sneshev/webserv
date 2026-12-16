@@ -31,7 +31,6 @@ class ClientManager
 		void			handleClientDown(int fd);
 		bool			isClientMax() const;
 		const Client&	getClient(int fd) const;
-		void			closeClients();
 		bool			hasPendingResponse(int fd) const;
 
 
@@ -43,4 +42,6 @@ class ClientManager
 
 	private:
 		Client&	getClient(int fd);
+		void	closeClients();
+
 };
