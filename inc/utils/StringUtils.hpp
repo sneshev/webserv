@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   StringUtils.hpp                                    :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sneshev <sneshev@student.42.fr>            +#+  +:+       +#+        */
+/*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/25 14:52:00 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/11 15:26:56 by sneshev          ###   ########.fr       */
+/*   Updated: 2026/12/17 17:27:47 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -32,5 +32,18 @@ std::string trimString(const std::string& str, const std::string& trimChars);
 bool stringEndsWith(std::string_view s1, std::string_view s2);
 bool stringStartsWith(std::string_view s1, std::string_view s2);
 bool stringContains(std::string_view s1, std::string_view s2);
+
+bool isOnlyValidChars(const std::string& str, const std::string& validChars);
+bool isOnlyValidChars(const std::string& str, const std::string& validChars, bool alNumAllowed);
+bool hasInvalidChar(const std::string& str, const std::string& invalidChars);
+
+int countStrOccurrence(const std::string& str, const std::string& sub);
+
+std::string	removePrefix(const std::string& str, const std::string& prefix);
+std::string removeSuffix(const std::string& str, const std::string& suffix);
+
+
+bool isCharInString(char c, const std::string& str);
+bool hexStrToDec(const std::string& hexStr, unsigned long& dec);
 
 #endif

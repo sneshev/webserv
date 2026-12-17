@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/03 15:14:12 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/17 16:11:06 by yaepark          ###   ########.fr       */
+/*   Updated: 2026/12/17 17:33:29 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,7 +15,6 @@
 #include <iostream>
 #include <algorithm>
 #include "utils/StringUtils.hpp"
-#include <cstdint>
 
 HttpRequestParser::HttpRequestParser()
 {
@@ -90,6 +89,8 @@ eStatusCode checkHttpVersion(const std::string httpVersion)
 	if (httpVersion.compare(0, 5, "HTTP/") != 0)
 		return (STATUS_BAD_REQUEST);
 	std::string sub = httpVersion.substr(5);
+	if (sub.size() != 3)
+		return (STATUS_BAD_REQUEST);
 	std::string digits = "0123456789";
 	if (digits.find(sub.at(0)) == std::string::npos)
 		return (STATUS_BAD_REQUEST);
@@ -109,29 +110,15 @@ bool isValidIPv6(const std::string& hostname)
 		return (false);
 
 	std::string validChar = "0123456789abcdefABCDEF:";
-	for (char h: hostname)
-	{
-		if (validChar.find(h) == std::string::npos)
-			return (false);
-	}
-
-	if (hostname.at(0) == ':' && hostname.substr(0, 2) != "::")
-        return (false);
-
-    if (hostname.at(hostname.size() - 1) == ':' &&
-        hostname.substr(hostname.size() - 2) != "::")
-    {
+	if (!isOnlyValidChars(hostname, validChar))
 		return (false);
-	}
 
-	int countDoubleColon = 0;
-	size_t i = 0;
-	while (( i = hostname.find("::", i)) != std::string::npos)
-	{
-		countDoubleColon++;
-		i += 2;
-	}
+	if (stringStartsWith(hostname, ":") && !stringStartsWith(hostname, "::"))
+		return (false);
+	if (stringEndsWith(hostname, ":") && !stringEndsWith(hostname, "::"))
+		return (false);
 
+	int countDoubleColon = countStrOccurrence(hostname, "::");
 	if (countDoubleColon > 1)
 		return (false); // more than one "::" is not allowed
 
@@ -141,7 +128,7 @@ bool isValidIPv6(const std::string& hostname)
 	while (std::getline(hostnameStream, group, ':')) //groups are separated by colons
 	{
 		if (group.empty())
-			continue;
+			continue; //skip empty groups "::"
 		if (group.size() > 4)
 			return (false); // each group must have at most 4 hex digits
 		countGroups++;
@@ -158,12 +145,8 @@ bool isValidIPv4(const std::string& hostname)
 	if (hostname.empty())
 		return (false);
 
-	std::string validChar = "0123456789.";
-	for (char h: hostname)
-	{
-		if (validChar.find(h) == std::string::npos)
-			return (false);
-	}
+	if (!isOnlyValidChars(hostname, "0123456789."))
+		return (false);
 
 	std::stringstream hostnameStream(hostname);
 	std::string group;
@@ -175,11 +158,14 @@ bool isValidIPv4(const std::string& hostname)
 			return (false);
 		if (group.size() > 1 && group[0] == '0')
     		return (false);
+
 		int value = 0;
 		for (char g : group)
+		{
 			value = value * 10 + (g - '0');
-		if (value > 255)
-			return (false);
+			if (value > 255)
+				return (false);
+		}
 		countGroups++;
 	}
 	if (countGroups != 4)
@@ -210,9 +196,7 @@ bool isValidHostname(const std::string& hostname)
 	if (hostname.empty() || hostname.size() > 254)
 		return (false);
 
-	std::string nameWithoutTrailingDot = hostname;
-	if (hostname.at(hostname.size() - 1) == '.')
-		nameWithoutTrailingDot = nameWithoutTrailingDot.erase(hostname.size() - 1);
+	std::string nameWithoutTrailingDot = removeSuffix(hostname, ".");
 	if (nameWithoutTrailingDot.empty() || nameWithoutTrailingDot.size() > 253)
 		return (false);
 
@@ -222,15 +206,12 @@ bool isValidHostname(const std::string& hostname)
 	{
 		if (label.empty() || label.size() > 63)
 			return (false);
-		if (!std::isalnum(static_cast<unsigned char>(label[0])))
+		if (!std::isalnum(static_cast<unsigned char>(label.at(0))))
 			return (false);
-		if (!std::isalnum(static_cast<unsigned char>(label[label.size() - 1])))
+		if (!std::isalnum(static_cast<unsigned char>(label.at(label.size() - 1))))
 			return (false);
-		for (unsigned char l : label)
-		{
-			if (!std::isalnum(l) && l != '-')
-				return (false);
-		}
+		if (!isOnlyValidChars(label, "-", true))
+			return (false);
 	}
 	return (true);
 }
@@ -267,7 +248,7 @@ bool isValidHostValue(const std::string& value)
 		if (value.find(':', posColon + 1) != std::string::npos) // skip first colon
 			return (false); //invalid because IPv6 must be bracketed
 		hostname = value.substr(0, posColon);
-		port = value.substr(posColon + 1);
+		port = removePrefix(value, hostname + ":");
 
 		if (!isValidPort(port))
 			return (false);
@@ -312,7 +293,7 @@ eStatusCode isValidAuthority(const std::string& authority)
 {
 	if (authority.empty())
 		return (STATUS_BAD_REQUEST);
-	if (authority.find("@") != std::string::npos)
+	if (isCharInString('@', authority))
 		return (STATUS_NOT_IMPLEMENTED); // userinfo is not allowed in authority for this parser
 	if (!isValidHostValue(authority))
 		return (STATUS_BAD_REQUEST);
@@ -335,14 +316,17 @@ eStatusCode parseAbsoluteForm(const std::string& str, HttpRequest& tmp)
 	std::string scheme = str.substr(0, schemeEnd);
 	if (!isValidScheme(scheme))
 		return (STATUS_BAD_REQUEST);
+
 	size_t authorityStart = schemeEnd + 3; // skip "://"
 	size_t authorityEnd = str.find_first_of("/?", authorityStart);
 	if (authorityEnd == std::string::npos)
 		authorityEnd = str.size();
 	std::string authority = str.substr(authorityStart, authorityEnd - authorityStart); //
+
 	eStatusCode status = isValidAuthority(authority);
 	if (status != STATUS_DEFAULT)
 		return (status);
+
 	std::string pathQuery = str.substr(authorityEnd);
 	if (!pathQuery.empty())
 		parseOriginForm(pathQuery, tmp);
@@ -372,7 +356,7 @@ bool isValidRequestTarget(const std::string& requestTarget)
 			hexCount = 2;
 			continue;
 		}
-		if (allowedCharacters.find(r) == std::string::npos) // if not alnum or hex and not in allowed characters
+		if (!isCharInString(r, allowedCharacters))
 			return (false);
 	}
 	if (hexCount)
@@ -420,22 +404,25 @@ eStatusCode parseRequestTarget(const std::string& requestTarget, HttpRequest& tm
 eStatusCode parseRequestLine(std::string requestLine, HttpRequest& tmp)
 {
 
-	eStatusCode status;
+	eStatusCode status = STATUS_DEFAULT;
 	if (requestLine.empty())
 		return(STATUS_BAD_REQUEST);
+
 	if (requestLine.size() > MAX_REQUEST_LINE_SIZE)
 		return (STATUS_REQUEST_HEADER_FIELDS_TOO_LARGE);
+
 	tmp.setMethod(requestLine.substr(0, requestLine.find(" ")));
 	requestLine.erase(0, requestLine.find(" ") + 1);
 	if (!isValidMethod(tmp.getMethod()) || requestLine.empty())
 		return (STATUS_BAD_REQUEST);
+
 	tmp.setRequestTarget(requestLine.substr(0, requestLine.find(" ")));
-	status = parseRequestTarget(tmp.getRequestTarget(), tmp);
-	if (status != STATUS_DEFAULT)
+	if ((status = parseRequestTarget(tmp.getRequestTarget(), tmp)) != STATUS_DEFAULT)
 		return (status);
 	requestLine.erase(0, requestLine.find(" ") + 1);
 	if (requestLine.empty())
 		return (STATUS_BAD_REQUEST);
+
 	tmp.setHttpVersion(requestLine);
 	return (checkHttpVersion(tmp.getHttpVersion()));
 }
@@ -607,29 +594,7 @@ std::string getChunkExtension(const std::string& chunkSizeLine)
 		return ""; // no chunk extension
 	return chunkSizeLine.substr(pos + 1); // return the chunk extension part
 }
-//returns false in case of invalid hex or overflow
-bool hexStrToDec(const std::string& hexStr, size_t& dec)
-{
-	if (hexStr.empty())
-		return (false);
 
-	dec = 0;
-	std::string str = toLowerCaseStr(hexStr);
-	for (const char s : str)
-	{
-		size_t value;
-		if (s >= '0' && s <= '9')
-			value = s - '0';
-		else if (s >= 'a' && s <= 'f')
-			value = s - 'a' + 10;
-		else
-			return (false); // invalid hex character
-		if (dec > (SIZE_MAX - value) / 16)
-			return (false);
-		dec = dec * 16 + value;
-	}
-	return (true);
-}
 bool isValidQuotedString(const std::string& str)
 {
 	if (str.size() < 2 || str.front() != '"' ||

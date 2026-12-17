@@ -1,6 +1,7 @@
 #include "testHttp.hpp"
 #include "http/HttpRequest.hpp"
 #include "http/HttpRequestParser.hpp"
+#include "utils/StringUtils.hpp"
 #include <cassert>
 #include <iostream>
 #include <string>
@@ -117,6 +118,14 @@ int testHttpRequestParser(void)
 {
 	if (g_testVerbose)
 		std::cout << "\n[SUITE] HttpRequestParser" << std::endl;
+	beginCase("allowed character validation");
+	assert(isOnlyValidChars("2001:db8::1", "0123456789abcdefABCDEF:"));
+	assert(!isOnlyValidChars("gggg::1", "0123456789abcdefABCDEF:"));
+	assert(isOnlyValidChars("example-name1", "-", true));
+	assert(!isOnlyValidChars("example_name", "-", true));
+	assert(!isOnlyValidChars("a", "-"));
+	assert(isOnlyValidChars("", ""));
+	passCase("allowed character validation");
 	beginCase("valid HTTP/1.1 GET request and parsed fields");
 	const std::string get = "GET /index.html HTTP/1.1\r\n"
 		"Host: localhost:8080\r\nAccept: text/html\r\n\r\n";
