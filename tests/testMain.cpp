@@ -16,8 +16,13 @@ int main(int argc, char **argv)
 	if (g_testVerbose)
 		std::cout << "Verbose HTTP test run" << std::endl;
 	testHttpRequest();
-	testHttpRequestParser();
+	int failures = testHttpRequestParser();
 	testHttpResponse();
+	if (failures != 0)
+	{
+		std::cerr << failures << " HTTP test(s) failed." << std::endl;
+		return (1);
+	}
 	std::cout << "All HTTP tests passed." << std::endl;
 
 	return (0);

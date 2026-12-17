@@ -16,6 +16,6 @@
 extern bool g_testVerbose;
 
 void testHttpRequest(void);
-void testHttpRequestParser(void);
+int testHttpRequestParser(void);
 void testHttpResponse(void);
 #endif
