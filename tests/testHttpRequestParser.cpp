@@ -1,10 +1,25 @@
 #include "testHttp.hpp"
+#include "config/ServerConfig.hpp"
 #include "http/HttpRequest.hpp"
 #include "http/HttpRequestParser.hpp"
 #include "utils/StringUtils.hpp"
 #include <cassert>
 #include <iostream>
 #include <string>
+
+static const ServerConfig& testServerConfig()
+{
+	static const CommonConfigData commonConfig;
+	static const ServerConfigData serverConfig;
+	static const std::vector<LocationConfig> locations;
+	static const ServerConfig config(commonConfig, serverConfig, locations);
+	return (config);
+}
+
+static HttpRequestParser makeParser(const std::string& raw)
+{
+	return (HttpRequestParser(testServerConfig(), raw));
+}
 
 static void beginCase(const std::string& name)
 {
@@ -21,7 +36,7 @@ static void passCase(const std::string& name)
 static void expectError(const std::string& name, const std::string& raw, int status)
 {
 	beginCase(name);
-	HttpRequestParser parser(raw);
+	HttpRequestParser parser = makeParser(raw);
 	assert(parser.parseRequest() == PARSE_ERROR);
 	assert(parser.getErrorStatusCode() == status);
 	assert(parser.getUnparsedBuffer() == raw);
@@ -33,7 +48,7 @@ static void expectError(const std::string& name, const std::string& raw, int sta
 static void expectIncomplete(const std::string& name, const std::string& raw)
 {
 	beginCase(name);
-	HttpRequestParser parser(raw);
+	HttpRequestParser parser = makeParser(raw);
 	assert(parser.parseRequest() == PARSE_INCOMPLETE);
 	assert(parser.getErrorStatusCode() == STATUS_DEFAULT);
 	assert(parser.getUnparsedBuffer() == raw);
@@ -44,7 +59,7 @@ static void expectIncomplete(const std::string& name, const std::string& raw)
 static void expectSuccess(const std::string& name, const std::string& raw)
 {
 	beginCase(name);
-	HttpRequestParser parser(raw);
+	HttpRequestParser parser = makeParser(raw);
 	assert(parser.parseRequest() == PARSE_SUCCESS);
 	assert(parser.getErrorStatusCode() == STATUS_DEFAULT);
 	assert(parser.getRequestBuffer() == raw);
@@ -86,7 +101,7 @@ static int testAdditionalRequestTargets()
 	{
 		beginCase(test.name);
 		const std::string raw = std::string(test.requestLine) + "\r\nHost: example.com\r\n\r\n";
-		HttpRequestParser parser(raw);
+		HttpRequestParser parser = makeParser(raw);
 		const eParseResult result = parser.parseRequest();
 		bool passed;
 		if (test.valid)
@@ -129,7 +144,7 @@ int testHttpRequestParser(void)
 	beginCase("valid HTTP/1.1 GET request and parsed fields");
 	const std::string get = "GET /index.html HTTP/1.1\r\n"
 		"Host: localhost:8080\r\nAccept: text/html\r\n\r\n";
-	HttpRequestParser parser(get);
+	HttpRequestParser parser = makeParser(get);
 	assert(parser.parseRequest() == PARSE_SUCCESS);
 	assert(parser.getErrorStatusCode() == STATUS_DEFAULT);
 	assert(parser.getRequestBuffer() == get);
@@ -146,117 +161,130 @@ int testHttpRequestParser(void)
 
 	beginCase("valid HTTP/1.0 request without Host");
 	const std::string http10 = "GET /legacy HTTP/1.0\r\n\r\n";
-	parser = HttpRequestParser(http10);
-	assert(parser.parseRequest() == PARSE_SUCCESS);
-	assert(parser.getParsedRequest().getHttpVersion() == "HTTP/1.0");
-	assert(parser.getParsedRequest().getAllHeaders().empty());
+	HttpRequestParser http10Parser = makeParser(http10);
+	assert(http10Parser.parseRequest() == PARSE_SUCCESS);
+	assert(http10Parser.getParsedRequest().getHttpVersion() == "HTTP/1.0");
+	assert(http10Parser.getParsedRequest().getAllHeaders().empty());
 	passCase("valid HTTP/1.0 request without Host");
 
 	beginCase("valid Content-Length POST body");
 	const std::string post = "POST /upload HTTP/1.1\r\n"
 		"Host: localhost\r\nContent-Length: 11\r\n\r\nHello World";
-	parser = HttpRequestParser(post);
-	assert(parser.parseRequest() == PARSE_SUCCESS);
-	assert(parser.getParsedRequest().getMethod() == "POST");
-	assert(parser.getParsedRequest().getRequestTarget() == "/upload");
-	assert(parser.getParsedRequest().getBody() == "Hello World");
-	assert(parser.getRequestBuffer() == post);
+	HttpRequestParser postParser = makeParser(post);
+	assert(postParser.parseRequest() == PARSE_SUCCESS);
+	assert(postParser.getParsedRequest().getMethod() == "POST");
+	assert(postParser.getParsedRequest().getRequestTarget() == "/upload");
+	assert(postParser.getParsedRequest().getBody() == "Hello World");
+	assert(postParser.getRequestBuffer() == post);
 	passCase("valid Content-Length POST body");
 
 	beginCase("two pipelined requests are consumed separately");
 	const std::string first = "GET /one HTTP/1.1\r\nHost: localhost\r\n\r\n";
 	const std::string second = "POST /two HTTP/1.1\r\nHost: localhost\r\n"
 		"Content-Length: 3\r\n\r\nBYE";
-	parser = HttpRequestParser(first + second);
-	assert(parser.parseRequest() == PARSE_SUCCESS);
-	assert(parser.getRequestBuffer() == first);
-	assert(parser.getUnparsedBuffer() == second);
-	assert(parser.parseRequest() == PARSE_SUCCESS);
-	assert(parser.getRequestBuffer() == second);
-	assert(parser.getUnparsedBuffer().empty());
-	assert(parser.getParsedRequest().getBody() == "BYE");
+	HttpRequestParser pipelineParser = makeParser(first + second);
+	assert(pipelineParser.parseRequest() == PARSE_SUCCESS);
+	assert(pipelineParser.getRequestBuffer() == first);
+	assert(pipelineParser.getUnparsedBuffer() == second);
+	assert(pipelineParser.parseRequest() == PARSE_SUCCESS);
+	assert(pipelineParser.getRequestBuffer() == second);
+	assert(pipelineParser.getUnparsedBuffer().empty());
+	assert(pipelineParser.getParsedRequest().getBody() == "BYE");
 	passCase("two pipelined requests are consumed separately");
+
+	beginCase("copy constructor preserves independent parser state");
+	HttpRequestParser original(testServerConfig(), first + second);
+	assert(original.parseRequest() == PARSE_SUCCESS);
+	HttpRequestParser copy(original);
+	assert(copy.getRequestBuffer() == first);
+	assert(copy.getUnparsedBuffer() == second);
+	assert(copy.getParsedRequest().getPath() == "/one");
+	assert(copy.parseRequest() == PARSE_SUCCESS);
+	assert(copy.getParsedRequest().getBody() == "BYE");
+	assert(original.getUnparsedBuffer() == second);
+	assert(original.getRequestBuffer() == first);
+	passCase("copy constructor preserves independent parser state");
 
 	beginCase("incomplete headers become complete after append");
 	const std::string partialHeaders = "GET / HTTP/1.1\r\nHost: localhost\r\n";
-	parser = HttpRequestParser(partialHeaders);
-	assert(parser.parseRequest() == PARSE_INCOMPLETE);
-	assert(parser.getUnparsedBuffer() == partialHeaders);
-	parser.appendUnparsedBuffer("\r\n");
-	assert(parser.parseRequest() == PARSE_SUCCESS);
-	assert(parser.getParsedRequest().getRequestTarget() == "/");
+	HttpRequestParser partialHeadersParser = makeParser(partialHeaders);
+	assert(partialHeadersParser.parseRequest() == PARSE_INCOMPLETE);
+	assert(partialHeadersParser.getUnparsedBuffer() == partialHeaders);
+	partialHeadersParser.appendUnparsedBuffer("\r\n");
+	assert(partialHeadersParser.parseRequest() == PARSE_SUCCESS);
+	assert(partialHeadersParser.getParsedRequest().getRequestTarget() == "/");
 	passCase("incomplete headers become complete after append");
 
 	const std::string partialBody = "POST / HTTP/1.1\r\nHost: localhost\r\n"
 		"Content-Length: 5\r\n\r\nabc";
 	expectIncomplete("short Content-Length body remains buffered", partialBody);
 	beginCase("short body completes after append");
-	parser = HttpRequestParser(partialBody);
-	assert(parser.parseRequest() == PARSE_INCOMPLETE);
-	parser.appendUnparsedBuffer("de");
-	assert(parser.parseRequest() == PARSE_SUCCESS);
-	assert(parser.getParsedRequest().getBody() == "abcde");
+	HttpRequestParser partialBodyParser = makeParser(partialBody);
+	assert(partialBodyParser.parseRequest() == PARSE_INCOMPLETE);
+	partialBodyParser.appendUnparsedBuffer("de");
+	assert(partialBodyParser.parseRequest() == PARSE_SUCCESS);
+	assert(partialBodyParser.getParsedRequest().getBody() == "abcde");
 	passCase("short body completes after append");
 
 	beginCase("binary Content-Length body preserves embedded NUL");
 	const std::string binaryBody("A\0B", 3);
 	const std::string binaryRequest = "POST /binary HTTP/1.1\r\nHost: localhost\r\n"
 		"Content-Length: 3\r\n\r\n" + binaryBody;
-	parser = HttpRequestParser(binaryRequest);
-	assert(parser.parseRequest() == PARSE_SUCCESS);
-	assert(parser.getParsedRequest().getBody() == binaryBody);
+	HttpRequestParser binaryParser = makeParser(binaryRequest);
+	assert(binaryParser.parseRequest() == PARSE_SUCCESS);
+	assert(binaryParser.getParsedRequest().getBody() == binaryBody);
 	passCase("binary Content-Length body preserves embedded NUL");
 
 	beginCase("identical duplicate Content-Length values are accepted");
 	const std::string sameLengths = "POST / HTTP/1.1\r\nHost: localhost\r\n"
 		"Content-Length: 3\r\ncontent-length: 03\r\n\r\nabc";
-	parser = HttpRequestParser(sameLengths);
-	assert(parser.parseRequest() == PARSE_SUCCESS);
-	assert(parser.getParsedRequest().getBody() == "abc");
+	HttpRequestParser sameLengthsParser = makeParser(sameLengths);
+	assert(sameLengthsParser.parseRequest() == PARSE_SUCCESS);
+	assert(sameLengthsParser.getParsedRequest().getBody() == "abc");
 	passCase("identical duplicate Content-Length values are accepted");
 
 	beginCase("chunked body, extension, and trailer are parsed");
 	const std::string chunked = "POST /chunked HTTP/1.1\r\nHost: localhost\r\n"
 		"Transfer-Encoding: chunked\r\n\r\n"
 		"5;name=value\r\nHello\r\n0\r\nX-Checksum: yes\r\n\r\n";
-	parser = HttpRequestParser(chunked);
-	assert(parser.parseRequest() == PARSE_SUCCESS);
-	assert(parser.getParsedRequest().getBody() == "Hello");
-	assert(parser.getParsedRequest().searchTrailers("x-checksum").size() == 1);
-	assert(parser.getParsedRequest().searchTrailers("X-Checksum")[0].second == " yes");
-	assert(parser.getUnparsedBuffer().empty());
+	HttpRequestParser chunkedParser = makeParser(chunked);
+	assert(chunkedParser.parseRequest() == PARSE_SUCCESS);
+	assert(chunkedParser.getParsedRequest().getBody() == "Hello");
+	assert(chunkedParser.getParsedRequest().searchTrailers("x-checksum").size() == 1);
+	assert(chunkedParser.getParsedRequest().searchTrailers("X-Checksum")[0].second == " yes");
+	assert(chunkedParser.getUnparsedBuffer().empty());
 	passCase("chunked body, extension, and trailer are parsed");
 
 	beginCase("origin-form path and query preserve percent encoding");
-	parser = HttpRequestParser("GET /search%20page?q=hello%20world&lang=en HTTP/1.1\r\n"
+	HttpRequestParser originParser = makeParser("GET /search%20page?q=hello%20world&lang=en HTTP/1.1\r\n"
 		"Host: localhost\r\n\r\n");
-	assert(parser.parseRequest() == PARSE_SUCCESS);
-	assert(parser.getParsedRequest().getPath() == "/search%20page");
-	assert(parser.getParsedRequest().getQuery() == "q=hello%20world&lang=en");
+	assert(originParser.parseRequest() == PARSE_SUCCESS);
+	assert(originParser.getParsedRequest().getPath() == "/search%20page");
+	assert(originParser.getParsedRequest().getQuery() == "q=hello%20world&lang=en");
 	passCase("origin-form path and query preserve percent encoding");
 
 	beginCase("absolute-form target extracts path and query");
-	parser = HttpRequestParser("GET HTTPS://example.com:8443/path?q=1 HTTP/1.1\r\n"
+	HttpRequestParser absoluteParser = makeParser("GET HTTPS://example.com:8443/path?q=1 HTTP/1.1\r\n"
 		"Host: example.com:8443\r\n\r\n");
-	assert(parser.parseRequest() == PARSE_SUCCESS);
-	assert(parser.getParsedRequest().getPath() == "/path");
-	assert(parser.getParsedRequest().getQuery() == "q=1");
+	assert(absoluteParser.parseRequest() == PARSE_SUCCESS);
+	assert(absoluteParser.getParsedRequest().getPath() == "/path");
+	assert(absoluteParser.getParsedRequest().getQuery() == "q=1");
 	passCase("absolute-form target extracts path and query");
 
 	beginCase("absolute-form target without path defaults to slash");
-	parser = HttpRequestParser("GET http://example.com HTTP/1.1\r\nHost: example.com\r\n\r\n");
-	assert(parser.parseRequest() == PARSE_SUCCESS);
-	assert(parser.getParsedRequest().getPath() == "/");
-	assert(parser.getParsedRequest().getQuery().empty());
+	HttpRequestParser emptyPathParser = makeParser("GET http://example.com HTTP/1.1\r\nHost: example.com\r\n\r\n");
+	assert(emptyPathParser.parseRequest() == PARSE_SUCCESS);
+	assert(emptyPathParser.getParsedRequest().getPath() == "/");
+	assert(emptyPathParser.getParsedRequest().getQuery().empty());
 	passCase("absolute-form target without path defaults to slash");
 
 	beginCase("header whitespace is trimmed and empty values are retained");
-	parser = HttpRequestParser(requestWithHeaders("Host:\t localhost \t\r\nX-Test: \t value \t\r\nX-Empty: \t\r\n"));
-	assert(parser.parseRequest() == PARSE_SUCCESS);
-	assert(parser.getParsedRequest().searchHeaders("host")[0].second == "localhost");
-	assert(parser.getParsedRequest().searchHeaders("x-test")[0].second == "value");
-	assert(parser.getParsedRequest().searchHeaders("x-empty").size() == 1);
-	assert(parser.getParsedRequest().searchHeaders("x-empty")[0].second.empty());
+	HttpRequestParser headersParser = makeParser(requestWithHeaders("Host:\t localhost \t\r\nX-Test: \t value \t\r\nX-Empty: \t\r\n"));
+	assert(headersParser.parseRequest() == PARSE_SUCCESS);
+	assert(headersParser.getParsedRequest().searchHeaders("host")[0].second == "localhost");
+	assert(headersParser.getParsedRequest().searchHeaders("x-test")[0].second == "value");
+	assert(headersParser.getParsedRequest().searchHeaders("x-empty").size() == 1);
+	assert(headersParser.getParsedRequest().searchHeaders("x-empty")[0].second.empty());
 	passCase("header whitespace is trimmed and empty values are retained");
 
 	expectSuccess("IPv4 Host with maximum port", requestWithHeaders("Host: 192.0.2.1:65535\r\n"));
@@ -270,36 +298,36 @@ int testHttpRequestParser(void)
 		"Transfer-Encoding: ChUnKeD\r\n\r\n"
 		"A;name=\"hello world\"\r\n0123456789\r\n3\r\nabc\r\n"
 		"0\r\nX-First: one\r\nX-Second: two\r\n\r\n";
-	parser = HttpRequestParser(multiChunk);
-	assert(parser.parseRequest() == PARSE_SUCCESS);
-	assert(parser.getParsedRequest().getBody() == "0123456789abc");
-	assert(parser.getParsedRequest().searchTrailers("x-first")[0].second == " one");
-	assert(parser.getParsedRequest().searchTrailers("x-second")[0].second == " two");
-	assert(parser.getRequestBuffer() == multiChunk);
+	HttpRequestParser multiChunkParser = makeParser(multiChunk);
+	assert(multiChunkParser.parseRequest() == PARSE_SUCCESS);
+	assert(multiChunkParser.getParsedRequest().getBody() == "0123456789abc");
+	assert(multiChunkParser.getParsedRequest().searchTrailers("x-first")[0].second == " one");
+	assert(multiChunkParser.getParsedRequest().searchTrailers("x-second")[0].second == " two");
+	assert(multiChunkParser.getRequestBuffer() == multiChunk);
 	passCase("multiple chunks and trailers with mixed-case encoding");
 
 	beginCase("incomplete chunked body completes after append");
 	const std::string partialChunk = "POST / HTTP/1.1\r\nHost: localhost\r\n"
 		"Transfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\n";
-	parser = HttpRequestParser(partialChunk);
-	assert(parser.parseRequest() == PARSE_INCOMPLETE);
-	assert(parser.getUnparsedBuffer() == partialChunk);
-	parser.appendUnparsedBuffer("\r\n");
-	assert(parser.parseRequest() == PARSE_SUCCESS);
-	assert(parser.getParsedRequest().getBody() == "abc");
-	assert(parser.getRequestBuffer() == partialChunk + "\r\n");
+	HttpRequestParser partialChunkParser = makeParser(partialChunk);
+	assert(partialChunkParser.parseRequest() == PARSE_INCOMPLETE);
+	assert(partialChunkParser.getUnparsedBuffer() == partialChunk);
+	partialChunkParser.appendUnparsedBuffer("\r\n");
+	assert(partialChunkParser.parseRequest() == PARSE_SUCCESS);
+	assert(partialChunkParser.getParsedRequest().getBody() == "abc");
+	assert(partialChunkParser.getRequestBuffer() == partialChunk + "\r\n");
 	passCase("incomplete chunked body completes after append");
 
 	beginCase("incomplete pipelined request clears previous parsed state");
-	parser = HttpRequestParser(first + partialHeaders);
-	assert(parser.parseRequest() == PARSE_SUCCESS);
-	assert(parser.parseRequest() == PARSE_INCOMPLETE);
-	assert(parser.getRequestBuffer().empty());
-	assert(parser.getParsedRequest().getMethod().empty());
-	assert(parser.getUnparsedBuffer() == partialHeaders);
-	parser.appendUnparsedBuffer("\r\n");
-	assert(parser.parseRequest() == PARSE_SUCCESS);
-	assert(parser.getParsedRequest().getPath() == "/");
+	HttpRequestParser partialPipelineParser = makeParser(first + partialHeaders);
+	assert(partialPipelineParser.parseRequest() == PARSE_SUCCESS);
+	assert(partialPipelineParser.parseRequest() == PARSE_INCOMPLETE);
+	assert(partialPipelineParser.getRequestBuffer().empty());
+	assert(partialPipelineParser.getParsedRequest().getMethod().empty());
+	assert(partialPipelineParser.getUnparsedBuffer() == partialHeaders);
+	partialPipelineParser.appendUnparsedBuffer("\r\n");
+	assert(partialPipelineParser.parseRequest() == PARSE_SUCCESS);
+	assert(partialPipelineParser.getParsedRequest().getPath() == "/");
 	passCase("incomplete pipelined request clears previous parsed state");
 
 	const std::string noHost = "GET / HTTP/1.1\r\n\r\n";
@@ -349,7 +377,8 @@ int testHttpRequestParser(void)
 		STATUS_BAD_REQUEST);
 	expectError("empty Content-Length", "POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: \r\n\r\n", STATUS_BAD_REQUEST);
 	expectError("oversized Content-Length", "POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: "
-		+ std::to_string(MAX_BODY_SIZE + 1) + "\r\n\r\n", STATUS_CONTENT_TOO_LARGE);
+		+ std::to_string(testServerConfig().getClientMaxBodySize() + 1) + "\r\n\r\n",
+		STATUS_CONTENT_TOO_LARGE);
 	expectError("conflicting Content-Length values", "POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: 2\r\n"
 		"Content-Length: 3\r\n\r\nabc", STATUS_BAD_REQUEST);
 	expectError("Content-Length with Transfer-Encoding", "POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: 1\r\n"
