@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   HttpRequestParser.cpp                              :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/12/03 15:14:12 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/17 17:33:29 by yaepark          ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   HttpRequestParser.cpp                              :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/12/03 15:14:12 by yaepark       #+#    #+#                 */
+/*   Updated: 2026/12/18 14:51:49 by yaepark       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -86,11 +86,14 @@ eStatusCode checkHttpVersion(const std::string httpVersion)
 {
 	if (httpVersion.size() != 8)
 		return (STATUS_BAD_REQUEST);
+
 	if (httpVersion.compare(0, 5, "HTTP/") != 0)
 		return (STATUS_BAD_REQUEST);
+
 	std::string sub = httpVersion.substr(5);
 	if (sub.size() != 3)
 		return (STATUS_BAD_REQUEST);
+
 	std::string digits = "0123456789";
 	if (digits.find(sub.at(0)) == std::string::npos)
 		return (STATUS_BAD_REQUEST);
@@ -98,6 +101,7 @@ eStatusCode checkHttpVersion(const std::string httpVersion)
 		return (STATUS_BAD_REQUEST);
 	if (digits.find(sub.at(2)) == std::string::npos)
 		return (STATUS_BAD_REQUEST);
+
 	if (httpVersion == "HTTP/1.1" || httpVersion == "HTTP/1.0")
 		return (STATUS_DEFAULT);
 	return (STATUS_HTTP_VERSION_NOT_SUPPORTED);
@@ -206,15 +210,16 @@ bool isValidHostname(const std::string& hostname)
 	{
 		if (label.empty() || label.size() > 63)
 			return (false);
-		if (!std::isalnum(static_cast<unsigned char>(label.at(0))))
+		if (!std::isalnum(static_cast<unsigned char>(label.front())))
 			return (false);
-		if (!std::isalnum(static_cast<unsigned char>(label.at(label.size() - 1))))
+		if (!std::isalnum(static_cast<unsigned char>(label.back())))
 			return (false);
 		if (!isOnlyValidChars(label, "-", true))
 			return (false);
 	}
 	return (true);
 }
+
 
 bool isValidHostValue(const std::string& value)
 {
@@ -223,7 +228,7 @@ bool isValidHostValue(const std::string& value)
 
 	if (value.empty())
 		return (false);
-	if (value.at(0) == '[')
+	if (value.front() == '[')
 	{
 		size_t posBracketEnd = value.find(']');
 		if (posBracketEnd == std::string::npos)
@@ -236,7 +241,7 @@ bool isValidHostValue(const std::string& value)
 		std::string afterBracket = value.substr(posBracketEnd + 1);
 		if (afterBracket.empty())
 			return (true);
-		if (afterBracket.at(0) != ':')
+		if (afterBracket.front() != ':')
 			return (false);
 
 		port = afterBracket.substr(1); // skip colon(:)
@@ -434,12 +439,9 @@ bool isValidHttpToken(const std::string& token)
 
 	std::string allowedCharacters = "!#$%&'*+-.^_`|~";
 
-	for (unsigned char h : token)
-	{
-		if (!std::isalnum(h) &&
-				allowedCharacters.find(h) == std::string::npos)
-			return (false);
-	}
+	if (!isOnlyValidChars(token, allowedCharacters, true))
+
+		return (false);
 	return (true);
 }
 bool isValidHost(const HttpRequest& tmp)
@@ -488,45 +490,76 @@ bool areValidHeaders(const HttpRequest& tmp)
 	}
 	return (true);
 }
+
+eStatusCode extractHeaderLine(std::string& remainingHeaders, std::string& headerLine)
+{
+	size_t headerLineEnd = remainingHeaders.find("\r\n");
+
+	if (headerLineEnd  == std::string::npos)
+		return(STATUS_BAD_REQUEST);
+	if (headerLineEnd > MAX_HEADER_LINE_SIZE)
+		return (STATUS_REQUEST_HEADER_FIELDS_TOO_LARGE);
+
+	headerLine = remainingHeaders.substr(0, headerLineEnd);
+	if (headerLine.empty())
+		return (STATUS_DEFAULT);
+	if (headerLine.find_first_of(" \t") == 0)
+		return(STATUS_BAD_REQUEST);
+
+	remainingHeaders = removePrefix(remainingHeaders, headerLine + "\r\n");
+	return (STATUS_DEFAULT);
+}
+
+eStatusCode extractHeaderNameValue(const std::string& headerLine, std::string& headerName, std::string& headerValue)
+{
+	size_t posColon = headerLine.find(":");
+	if (posColon == std::string::npos)
+		return (STATUS_BAD_REQUEST);
+
+	headerName = headerLine.substr(0, posColon);
+	if (!isValidHttpToken(headerName))
+		return(STATUS_BAD_REQUEST);
+
+	headerValue = headerLine.substr(posColon + 1);
+	size_t headerValueStart = headerValue.find_first_not_of(" \t");
+
+	if (headerValueStart == std::string::npos)
+		headerValue.clear(); // empty header value is technically valid
+	else
+	{
+		size_t headerValueEnd = headerValue.find_last_not_of(" \t");
+		headerValue = headerValue.substr(headerValueStart, headerValueEnd - headerValueStart + 1);
+	}
+	return (STATUS_DEFAULT);
+
+}
+
 eStatusCode parseHeaders(const std::string& headers, HttpRequest& tmp)
 {
 	if (headers.size() > MAX_HEADER_SIZE)
 		return (STATUS_REQUEST_HEADER_FIELDS_TOO_LARGE);
+
 	std::string remainingHeaders = headers;
 	int countHeaders = 0;
+	eStatusCode status = STATUS_DEFAULT;
 	while (!remainingHeaders.empty())
 	{
-		size_t headerLineEnd = remainingHeaders.find("\r\n");
-		if (headerLineEnd == std::string::npos)
-			return(STATUS_BAD_REQUEST);
-		if (headerLineEnd > MAX_HEADER_LINE_SIZE)
-			return (STATUS_REQUEST_HEADER_FIELDS_TOO_LARGE);
-		std::string headerLine = remainingHeaders.substr(0, headerLineEnd);
+		std::string headerLine;
+		status = extractHeaderLine(remainingHeaders, headerLine);
+		if (status != STATUS_DEFAULT)
+			return (status);
 		if (headerLine.empty())
 			break;
-		if (headerLine[0] == ' ' || headerLine[0] == '\t')
-			return(STATUS_BAD_REQUEST);
-		remainingHeaders.erase(0, headerLineEnd + 2); // remove one headerLine from headers
 
-		size_t posColon = headerLine.find(":");
-		if (posColon == std::string::npos)
-			return (STATUS_BAD_REQUEST);
+		std::string headerName;
+		std::string headerValue;
+		status = extractHeaderNameValue(headerLine, headerName, headerValue);
+		if (status != STATUS_DEFAULT)
+			return (status);
 
-		std::string headerName = headerLine.substr(0, posColon);
-		if (!isValidHttpToken(headerName))
-			return(STATUS_BAD_REQUEST);
-
-		std::string headerValue = headerLine.substr(posColon + 1);
-		size_t headerValueStart = headerValue.find_first_not_of(" \t");
-		if (headerValueStart == std::string::npos)
-			headerValue.clear(); // empty header value is technically valid
-		else
-		{
-			size_t headerValueEnd = headerValue.find_last_not_of(" \t");
-			headerValue = headerValue.substr(headerValueStart, headerValueEnd - headerValueStart + 1);
-		}
- 		tmp.addHeader(PairString(headerName, headerValue));
+		tmp.addHeader(PairString(headerName, headerValue));
 		countHeaders++;
+
 		if (countHeaders > MAX_HEADER_COUNT)
 			return (STATUS_REQUEST_HEADER_FIELDS_TOO_LARGE);
 	}
@@ -538,12 +571,20 @@ eStatusCode parseHeaders(const std::string& headers, HttpRequest& tmp)
 eParseResult HttpRequestParser::parseRequestLineAndHeaders(HttpRequest& tmp, size_t& parsedBytes)
 {
 	size_t headerEnd = _unparsedBuffer.find("\r\n\r\n");
-
 	if (headerEnd == std::string::npos)
 		return (PARSE_INCOMPLETE); // Incomplete request, headers not fully received
+
 	parsedBytes = headerEnd + 4; //including the \r\n\r\n
+
+	if (parsedBytes > _unparsedBuffer.size())
+	{
+		_errorStatusCode = STATUS_BAD_REQUEST;
+		return (PARSE_ERROR);
+	}
+
 	size_t requestLineEnd = _unparsedBuffer.find("\r\n");
 	std::string requestLine = _unparsedBuffer.substr(0, requestLineEnd); //not including \r\n
+
 	_errorStatusCode = parseRequestLine(requestLine, tmp);
 	if (_errorStatusCode)
 		return (PARSE_ERROR);
@@ -554,9 +595,12 @@ eParseResult HttpRequestParser::parseRequestLineAndHeaders(HttpRequest& tmp, siz
 		_errorStatusCode = STATUS_BAD_REQUEST;
 		return (PARSE_ERROR);
 	}
+
 	size_t headersSize = headerEnd - requestLineEnd;
 	std::string headers = _unparsedBuffer.substr(requestLineEnd + 2, headersSize);
+
 	_errorStatusCode = parseHeaders(headers, tmp);
+
 	if (_errorStatusCode != STATUS_DEFAULT)
 		return (PARSE_ERROR);
 	return (PARSE_SUCCESS);
@@ -575,23 +619,22 @@ bool HttpRequestParser::isValidTransferEncodingToken(const std::string& token)
 			return (false);
 		}
 	}
+
 	std::string validChars = "!#$%&'*+-.^_`|~";
-	for (unsigned char t: token)
+	if(!isOnlyValidChars(token, validChars, true))
 	{
-		if (!isalnum(t) && validChars.find(t) == std::string::npos)
-		{
-			_errorStatusCode = STATUS_BAD_REQUEST;
-			return (false);
-		}
+		_errorStatusCode = STATUS_BAD_REQUEST;
+		return (false);
 	}
-	return true;
+
+	return (true);
 }
 
 std::string getChunkExtension(const std::string& chunkSizeLine)
 {
 	size_t pos = chunkSizeLine.find(';'); // find the position of the first semicolon
 	if (pos == std::string::npos)
-		return ""; // no chunk extension
+		return (""); // no chunk extension
 	return chunkSizeLine.substr(pos + 1); // return the chunk extension part
 }
 
@@ -615,11 +658,11 @@ bool isValidQuotedString(const std::string& str)
 			escape = true;
 		else if (c == '"')
 			return (false);
-		else if (c != '\t' && c != ' ' &&
-			c != '!' && (c < '#' || c > '[') &&
-			(c < ']' || c > '~') && c < 128)
+		else if (c != '\t' && c != ' ' && c != '!' && (c < '#' || c > '[') &&
+				(c < ']' || c > '~') && c < 128)
 			return (false);
 	}
+
 	if (escape)
 		return (false);
 	return (true);
@@ -628,6 +671,7 @@ bool isValidQuotedString(const std::string& str)
 bool isValidExtension(const std::string& extension)
 {
 	size_t pos = extension.find('=');
+
 	if (pos == std::string::npos)
 	{
 		if (!isValidHttpToken(trimString(extension, " \t")))
@@ -639,12 +683,15 @@ bool isValidExtension(const std::string& extension)
 		std::string value = trimString(extension.substr(pos + 1), " \t");
 		if (name.empty() || value.empty())
 			return (false);
+
 		if (!isValidHttpToken(name))
 			return (false);
+
 		if (value.front() == '"')
 			return (isValidQuotedString(value));
 		return (isValidHttpToken(value));
 	}
+
 	return (true);
 }
 
@@ -652,25 +699,26 @@ bool isValidChunkExtension(const std::string& chunkExtension)
 {
 	if (chunkExtension.empty())
 		return (true);
+
 	std::string extension;
 	bool inQuotes = false;
 	for (char c : chunkExtension)
 	{
 		if (c == '"')
 			inQuotes = !inQuotes;
+
 		if (!inQuotes && c == ';')
 		{
 			if (!isValidExtension(trimString(extension, " \t")))
 				return (false);
 			extension.clear(); // start a new extension after semicolon
 		}
+
 		extension += c;
 	}
-	if (!extension.empty())
-	{
-		if (!isValidExtension(trimString(extension, " \t")))
-				return (false);
-	}
+
+	if (!extension.empty() && !isValidExtension(trimString(extension, " \t")))
+		return (false);
 	return (true);
 }
 bool isValidTrailerFieldName(const std::string& name)
@@ -711,7 +759,127 @@ bool isValidTrailerFieldName(const std::string& name)
 	}
 	return (isValidHttpToken(name));
 }
-// ! Check and reorganize
+
+eStatusCode extractTokens(std::vector<std::string>& tokens, const VectorPairString& transferEncodingHeaders)
+{
+	std::stringstream valueStream;
+	std::string tokenStr;
+	int countChunked = 0;
+
+	for (const auto& t : transferEncodingHeaders)
+	{
+		valueStream.clear(); // clear error flags from stream
+		valueStream.str(t.second);
+		if (t.second.empty())
+			return (STATUS_BAD_REQUEST);
+		if (t.second.front() == ',' || t.second.back() == ',')
+			return (STATUS_BAD_REQUEST);
+
+		while (std::getline(valueStream, tokenStr, ','))
+		{
+			tokenStr = trimString(tokenStr, " \t"); // trim leading and trailing whitespace
+			if (tokenStr.empty())
+				return (STATUS_BAD_REQUEST);
+
+			if (isEqualIgnoreCase(tokenStr, "chunked"))
+				countChunked++;
+
+			tokens.push_back(tokenStr);
+		};
+	}
+	if (tokens.empty() || countChunked > 1)
+		return (STATUS_BAD_REQUEST);
+	if (countChunked == 1 && !isEqualIgnoreCase(tokens.back(), "chunked"))
+		return (STATUS_BAD_REQUEST);
+	return (STATUS_DEFAULT);
+}
+
+eStatusCode parseEncodedBody(std::string& encodedBody, HttpRequest& tmp)
+{
+	std::string body;
+	size_t totalDecodedSize = 0;
+
+	while (!encodedBody.empty())
+	{
+		size_t pos = encodedBody.find("\r\n");
+		if (pos == std::string::npos)
+			return (STATUS_BAD_REQUEST);
+
+		std::string sizeLine = encodedBody.substr(0, pos);
+		pos += 2; // move past the "\r\n" after the size line
+		std::string extension = getChunkExtension(sizeLine);
+		if (!isValidChunkExtension(extension))
+			return (STATUS_BAD_REQUEST);
+		sizeLine = sizeLine.substr(0, sizeLine.find(';')); // remove the chunk extension before converting to size
+
+		size_t chunkSize = 0;
+		if (!hexStrToDec(sizeLine, chunkSize))
+			return (STATUS_BAD_REQUEST);
+		if (chunkSize == 0)
+		{
+			encodedBody = encodedBody.substr(pos); // remove the zero-sized chunk line
+			break; //  end of body
+		}
+
+		std::string chunkData = encodedBody.substr(pos, chunkSize);
+		if (chunkData.size() != chunkSize)
+			return (STATUS_BAD_REQUEST);
+		encodedBody = encodedBody.substr(pos + chunkSize); // remove the chunk data from the encoded body
+		if (!stringStartsWith(encodedBody, "\r\n"))
+			return (STATUS_BAD_REQUEST);
+		encodedBody = removePrefix(encodedBody, "\r\n");
+
+		if (MAX_TRANSFER_ENCODING_SIZE - totalDecodedSize < chunkSize)
+			return (STATUS_BAD_REQUEST);
+		totalDecodedSize += chunkSize;
+
+		body += chunkData;
+	}
+
+	tmp.setBody(body);
+
+	return (STATUS_DEFAULT);
+}
+
+eStatusCode parseTrailers(std::string& encodedBody, HttpRequest& tmp)
+{
+	int countTrailers = 0;
+	while (!encodedBody.empty())
+	{
+		size_t pos = encodedBody.find("\r\n");
+		if (pos == 0)
+		{
+			encodedBody = encodedBody.substr(2);
+			break;
+		}
+		if (pos == std::string::npos)
+			return (STATUS_BAD_REQUEST);
+
+		std::string trailer = encodedBody.substr(0, pos);
+		if (trailer.find_first_of(" \t")  == 0)
+			return (STATUS_BAD_REQUEST);
+		encodedBody = removePrefix(encodedBody, trailer + "\r\n");
+
+		size_t posColon = trailer.find(':');
+		if (posColon == std::string::npos)
+			return (STATUS_BAD_REQUEST);
+		std::string name = trailer.substr(0, posColon);
+		std::string value = trailer.substr(posColon + 1);
+
+		if (!isValidTrailerFieldName(name) || !isValidHeaderValue(value))
+			return (STATUS_BAD_REQUEST);
+		if (countTrailers >= MAX_TRAILER_SIZE)
+			return (STATUS_BAD_REQUEST);
+
+		countTrailers++;
+		tmp.addTrailer(PairString(name, value));
+	}
+	if (!encodedBody.empty()) //if there is anything after the final \r\n\r\n
+		return (STATUS_BAD_REQUEST);
+
+	return (STATUS_DEFAULT);
+}
+
 eParseResult HttpRequestParser::parseTransferEncoding(HttpRequest &tmp,
 	const VectorPairString& transferEncodingHeaders,
 	size_t& parsedBytes)
@@ -721,158 +889,37 @@ eParseResult HttpRequestParser::parseTransferEncoding(HttpRequest &tmp,
 		_errorStatusCode = STATUS_BAD_REQUEST;
 		return (PARSE_ERROR);
 	}
-	std::stringstream valueStream;
+
 	std::vector<std::string> tokens;
-	std::string tokenStr;
-	int countChunked = 0;
-	for (const auto& t : transferEncodingHeaders)
-	{
-		valueStream.clear(); // clear error flags from stream
-		valueStream.str(t.second);
-		if (t.second.empty())
-		{
-			_errorStatusCode = STATUS_BAD_REQUEST;
-			return (PARSE_ERROR);
-		}
-		if (t.second.at(0) == ',' || t.second.at(t.second.size() - 1) == ',')
-		{
-			_errorStatusCode = STATUS_BAD_REQUEST;
-			return (PARSE_ERROR);
-		}
-		while (std::getline(valueStream, tokenStr, ','))
-		{
-			tokenStr = trimString(tokenStr, " \t"); // trim leading and trailing whitespace
-			if (tokenStr.empty())
-			{
-				_errorStatusCode = STATUS_BAD_REQUEST;
-				return (PARSE_ERROR);
-			}
-			if (isEqualIgnoreCase(tokenStr, "chunked"))
-				countChunked++;
-			tokens.push_back(tokenStr);
-		};
-	}
-	if (tokens.empty() || countChunked > 1)
-	{
-		_errorStatusCode = STATUS_BAD_REQUEST;
+	_errorStatusCode = extractTokens(tokens, transferEncodingHeaders);
+	if (_errorStatusCode != STATUS_DEFAULT)
 		return (PARSE_ERROR);
-	}
-	if (countChunked == 1 && !isEqualIgnoreCase(tokens.back(), "chunked"))
-	{
-		_errorStatusCode = STATUS_BAD_REQUEST;
-		return (PARSE_ERROR);
-	}
+
 	for (const auto& t :tokens)
 	{
 		if (!isValidTransferEncodingToken(t))
 			return (PARSE_ERROR);
 	}
+
 	size_t pos = _unparsedBuffer.find("\r\n\r\n", parsedBytes); // find end of encoded body
 	if (pos == std::string::npos)
 		return (PARSE_INCOMPLETE);
-	pos += 4; // move past the "\r\n\r\n" after headers
+	pos += 4; // move past the "\r\n\r\n" after the encoded body
 	std::string encodedBody = _unparsedBuffer.substr(parsedBytes, pos - parsedBytes);
 	parsedBytes = pos;
-	std::string body;
-	size_t totalDecodedSize = 0;
-	while (!encodedBody.empty())
-	{
-		size_t pos = encodedBody.find("\r\n");
-		if (pos == std::string::npos)
-		{
-			_errorStatusCode = STATUS_BAD_REQUEST;
-			return (PARSE_ERROR);
-		}
-		std::string sizeLine = encodedBody.substr(0, pos);
-		pos += 2; // move past the "\r\n" after the size line
-		std::string extension = getChunkExtension(sizeLine);
-		if (!isValidChunkExtension(extension))
-		{
-			_errorStatusCode = STATUS_BAD_REQUEST;
-			return (PARSE_ERROR);
-		}
-		sizeLine = sizeLine.substr(0, sizeLine.find(';')); // remove the chunk extension before converting to size
-		size_t chunkSize = 0;
-		if (!hexStrToDec(sizeLine, chunkSize))
-		{
-			_errorStatusCode = STATUS_BAD_REQUEST;
-			return (PARSE_ERROR);
-		}
-		if (chunkSize == 0)
-		{
-			encodedBody = encodedBody.substr(pos); // remove the zero-sized chunk line
-			break; //  end of body
-		}
-		std::string chunkData = encodedBody.substr(pos, chunkSize);
-		if (chunkData.size() != chunkSize)
-		{
-			_errorStatusCode = STATUS_BAD_REQUEST;
-			return (PARSE_ERROR);
-		}
-		encodedBody = encodedBody.substr(pos + chunkSize); // remove the chunk data from the encoded body
-		if (encodedBody.substr(0, 2) != "\r\n")
-		{
-			_errorStatusCode = STATUS_BAD_REQUEST;
-			return (PARSE_ERROR);
-		}
-		encodedBody = encodedBody.substr(2); // remove the trailing "\r\n"
-		if (MAX_TRANSFER_ENCODING_SIZE - totalDecodedSize < chunkSize)
-		{
-			_errorStatusCode = STATUS_BAD_REQUEST;
-			return (PARSE_ERROR);
-		}
-		totalDecodedSize += chunkSize;
-		body += chunkData;
-	}
-	tmp.setBody(body);
-	int countTrailers = 0;
-	while (!encodedBody.empty()) //parse rest, including trailers
-	{
-		size_t pos = encodedBody.find("\r\n");
-		if (pos == 0)
-		{
-			encodedBody = encodedBody.substr(2);
-			break;
-		}
-		if (pos == std::string::npos)
-		{
-			_errorStatusCode = STATUS_BAD_REQUEST;
-			return (PARSE_ERROR);
-		}
-		std::string trailer = encodedBody.substr(0, pos);
-		if (trailer[0] == ' ' || trailer[0] == '\t')
-		{
-			_errorStatusCode = STATUS_BAD_REQUEST;
-			return (PARSE_ERROR);
-		}
-		encodedBody = encodedBody.substr(pos + 2); // remove the trailer line and "\r\n"
-		// parse the trailer line as a header
-		size_t posColon = trailer.find(':');
-		if (posColon == std::string::npos)
-		{
-			_errorStatusCode = STATUS_BAD_REQUEST;
-			return (PARSE_ERROR);
-		}
-		std::string name = trailer.substr(0, posColon);
-		std::string value = trailer.substr(posColon + 1);
-		if (!isValidTrailerFieldName(name) || !isValidHeaderValue(value))
-		{
-			_errorStatusCode = STATUS_BAD_REQUEST;
-			return (PARSE_ERROR);
-		}
-		if (countTrailers >= MAX_TRAILER_SIZE)
-		{
-			_errorStatusCode = STATUS_BAD_REQUEST;
-			return (PARSE_ERROR);
-		}
-		countTrailers++;
-		tmp.addTrailer(PairString(name, value));
-	}
-	if (encodedBody.empty() == false)
+	if (parsedBytes > _unparsedBuffer.size())
 	{
 		_errorStatusCode = STATUS_BAD_REQUEST;
-		return (PARSE_ERROR);
+			return (PARSE_ERROR);
 	}
+
+	_errorStatusCode= parseEncodedBody(encodedBody, tmp);
+	if (_errorStatusCode != STATUS_DEFAULT)
+		return (PARSE_ERROR);
+
+	_errorStatusCode = parseTrailers(encodedBody, tmp);
+	if (_errorStatusCode != STATUS_DEFAULT)
+		return (PARSE_ERROR);
 	return (PARSE_SUCCESS);
 }
 
@@ -880,77 +927,91 @@ eParseResult HttpRequestParser::parseContentLength(HttpRequest &tmp,
 	const VectorPairString& contentLengthHeaders,
 	size_t& parsedBytes)
 {
-	std::string contentLengthValue = contentLengthHeaders[0].second;
-	try
+	size_t firstContentLength = 0;
+	for (size_t i = 0; i < contentLengthHeaders.size(); i++)
 	{
-		size_t pos;
-		size_t contentLength = std::stoul(contentLengthValue, &pos);
-		if (pos != contentLengthValue.size())
+		std::string contentLengthValue = contentLengthHeaders[i].second;
+		size_t contentLength = 0;
+
+		for (unsigned char c : contentLengthValue)
+		{
+			if (!std::isdigit(c))
+			{
+				_errorStatusCode = STATUS_BAD_REQUEST;
+				return (PARSE_ERROR); //invalid value for Content-Length e.g. 10abc
+			}
+			if (contentLength > MAX_BODY_SIZE / 10 ||
+				(contentLength == MAX_BODY_SIZE / 10 && c - '0' > MAX_BODY_SIZE % 10))
+			{
+				_errorStatusCode = STATUS_CONTENT_TOO_LARGE;
+				return (PARSE_ERROR);
+			}
+			contentLength = (contentLength * 10) + (c - '0');
+		}
+
+		if (i == 0)
+			firstContentLength = contentLength;
+
+		if (contentLengthValue.empty() || firstContentLength != contentLength) //check for empty or conflicting value. dupe values are ok
 		{
 			_errorStatusCode = STATUS_BAD_REQUEST;
-			return (PARSE_ERROR); //invalid value for Content-Length e.g. 10abc
-		}
-		if (contentLength > MAX_BODY_SIZE)
-		{
-			_errorStatusCode = STATUS_CONTENT_TOO_LARGE;
 			return (PARSE_ERROR);
 		}
-		if (contentLengthHeaders.size() > 1)
-		{
-			for (const auto& h : contentLengthHeaders) //check for multiple content length headers. If dupes (same values), no error
-			{
-				if (contentLength != std::stoul(h.second, &pos))
-				{
-					_errorStatusCode = STATUS_BAD_REQUEST;
-					return (PARSE_ERROR); // conflicting Content-Lengths
-				}
-				if (pos != h.second.size())
-				{
-					_errorStatusCode = STATUS_BAD_REQUEST;
-					return (PARSE_ERROR); //invalid value for Content-Length e.g. 10abc
-				}
-			}
-		}
-		if (contentLength > _unparsedBuffer.size() - parsedBytes)
-			return (PARSE_INCOMPLETE); // Incomplete request, part of body is missing
-		tmp.setBody(_unparsedBuffer.substr(parsedBytes, contentLength));
-		parsedBytes += contentLength;
 	}
-	catch(std::exception& e)
-	{
-		_errorStatusCode = STATUS_BAD_REQUEST;
-		return (PARSE_ERROR); // std::stoul threw a  error
-	}
+
+	if (firstContentLength > _unparsedBuffer.size() - parsedBytes)
+		return (PARSE_INCOMPLETE); // Incomplete request, part of body is missing
+
+	tmp.setBody(_unparsedBuffer.substr(parsedBytes, firstContentLength));
+
+	parsedBytes += firstContentLength;
+
 	return (PARSE_SUCCESS);
 }
 
 eParseResult HttpRequestParser::parseRequestBody(HttpRequest& tmp, size_t& parsedBytes)
 {
+
 	VectorPairString contentLengthHeaders = tmp.searchHeaders("Content-Length");
 	VectorPairString transferEncodingHeaders = tmp.searchHeaders("Transfer-Encoding");
+
 	if (!contentLengthHeaders.empty() && !transferEncodingHeaders.empty())
 	{
 		_errorStatusCode = STATUS_BAD_REQUEST;
 		return (PARSE_ERROR);
 	}
+
 	if (!transferEncodingHeaders.empty())
 		return (parseTransferEncoding(tmp, transferEncodingHeaders, parsedBytes));
+
 	if (!contentLengthHeaders.empty())
 		return (parseContentLength(tmp, contentLengthHeaders, parsedBytes));
+
+	if (parsedBytes > _unparsedBuffer.size())
+	{
+		_errorStatusCode = STATUS_BAD_REQUEST;
+		return (PARSE_ERROR);
+	}
+
 	return (PARSE_SUCCESS); // if no body, the request is still valid
 }
 
 eParseResult HttpRequestParser::parseRequest()
 {
 	eParseResult result = PARSE_INCOMPLETE;
+
 	resetParserState();
+
 	if (_unparsedBuffer.empty())
 		return (result);
+
 	size_t parsedBytes = 0;
 	HttpRequest tmp;
+
 	result = parseRequestLineAndHeaders(tmp, parsedBytes);
 	if (result != PARSE_SUCCESS)
 		return(result);
+
 	result = parseRequestBody(tmp, parsedBytes);
 	if (result == PARSE_SUCCESS)
 	{
@@ -958,8 +1019,10 @@ eParseResult HttpRequestParser::parseRequest()
 		_parsedRequest = tmp;
 		removeParsedBytes(parsedBytes);
 	}
+
 	if (_errorStatusCode != STATUS_DEFAULT)
 		return (PARSE_ERROR);
+
 	return (result);
 }
 
