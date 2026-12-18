@@ -1,41 +1,30 @@
-#include "webserv.hpp"
-#include "../tests/testHttp.hpp"
+#include "testHttp.hpp"
+#include <iostream>
+#include <string>
 
-int main()
+bool g_testVerbose = false;
+
+int main(int argc, char **argv)
 {
-	//HttpRequest request;
-	//testHttpRequest1(request);
-	//std::cout<<std::endl;
+	if (argc > 2 || (argc == 2 && std::string(argv[1]) != "--verbose"
+		&& std::string(argv[1]) != "-v"))
+	{
+		std::cerr << "Usage: " << argv[0] << " [--verbose|-v]" << std::endl;
+		return (2);
+	}
+	g_testVerbose = (argc == 2);
+	if (g_testVerbose)
+		std::cout << "Verbose HTTP test run" << std::endl;
+	testHttpRequest();
+	int failures = testHttpRequestParser();
+	testHttpResponse();
+	if (failures != 0)
+	{
+		std::cerr << failures << " HTTP test(s) failed." << std::endl;
+		return (1);
+	}
+	std::cout << "All HTTP tests passed." << std::endl;
 
-	//HttpResponse response;
-	//testHttpResponse1(response);
-	//std::cout<<std::endl;
-	//return (0);
-
-	//POST request with body
-	testHttpRequestPost();
-	//GET without body
-	testHttpRequestGet();
-	//two request same buffer
-	testHttpRequestTwo();
-	//incomplete request
-	testHttpRequestIncomplete();
-	//one complete and one incomplete request
-	testHttpRequestCompleteIncomplete();
-	//request with an error (invalid content length)
-	testHttpRequestErrorBadRequest();
-	//request with unsupported http version
-	testHttpRequestErrorHttpVersion1();
-	testHttpRequestErrorHttpVersion2();
-	testHttpRequestErrorHttpVersion3();
-
-	testErrorHandler1();
-
-	testHttpRequestParserHost1();
-	testHttpRequestParserHost2();
-	testHttpRequestParserHost3();
-	testHttpRequestParserHost4();
-	
 	return (0);
 
 }

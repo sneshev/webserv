@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/23 15:58:00 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/01 14:29:07 by yaepark          ###   ########.fr       */
+/*   Updated: 2026/12/15 14:49:08 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -18,8 +18,9 @@ HttpRequest::HttpRequest()
 
 }
 HttpRequest::HttpRequest(const HttpRequest& other): _method(other._method),
-	_requestTarget(other._requestTarget), _httpVersion(other._httpVersion),
-	_headers(other._headers), _body(other._body)
+	_requestTarget(other._requestTarget), _query(other._query), _path(other._path),
+	_httpVersion(other._httpVersion), _headers(other._headers),
+	_trailers(other._trailers), _body(other._body)
 {
 }
 HttpRequest& HttpRequest::operator=(const HttpRequest& other)
@@ -30,7 +31,10 @@ HttpRequest& HttpRequest::operator=(const HttpRequest& other)
 		_requestTarget = other._requestTarget;
 		_httpVersion = other._httpVersion;
 		_headers = other._headers;
+		_trailers = other._trailers;
 		_body = other._body;
+		_query = other._query;
+		_path = other._path;
 	}
 	return (*this);
 }
@@ -60,6 +64,14 @@ void HttpRequest::setBody(const std::string& body)
 {
 	_body = body;
 }
+void HttpRequest::setQuery(const std::string& query)
+{
+	_query = query;
+}
+void HttpRequest::setPath(const std::string& path)
+{
+	_path = path;
+}
 
 const std::string& HttpRequest::getMethod() const
 {
@@ -81,6 +93,14 @@ const VectorPairString& HttpRequest::getAllHeaders() const
 const std::string& HttpRequest::getBody() const
 {
 	return(_body);
+}
+const std::string& HttpRequest::getQuery() const
+{
+	return (_query);
+}
+const std::string& HttpRequest::getPath() const
+{
+	return (_path);
 }
 
 void HttpRequest::addHeader(const PairString& singleHeader)
@@ -108,5 +128,60 @@ void HttpRequest::resetRequest()
 	_requestTarget.clear();
 	_httpVersion.clear();
 	_headers.clear();
+	_trailers.clear();
 	_body.clear();
+	_query.clear();
+	_path.clear();
+}
+
+int HttpRequest::countHeader(const std::string& headerName) const
+{
+	int count = 0;
+	for (const auto& h : _headers)
+	{
+		if (isEqualIgnoreCase(h.first, headerName))
+			count++;
+	}
+	return (count);
+}
+
+void HttpRequest::setTrailers(const VectorPairString& trailers)
+{
+	_trailers = trailers;
+}
+
+const VectorPairString& HttpRequest::getAllTrailers() const
+{
+	return (_trailers);
+}
+
+void HttpRequest::addTrailer(const PairString& singleTrailer)
+{
+	_trailers.push_back(singleTrailer);
+}
+
+VectorPairString HttpRequest::searchTrailers(const std::string& trailerName) const
+{
+	VectorPairString result;
+
+	for (const PairString& trailerPair : _trailers)
+	{
+		if (isEqualIgnoreCase(trailerPair.first, trailerName))
+		{
+			result.push_back(trailerPair);
+		}
+	}
+	return (result);
+}
+
+
+int HttpRequest::countTrailer(const std::string& trailerName) const
+{
+	int count = 0;
+	for (const auto& t : _trailers)
+	{
+		if (isEqualIgnoreCase(t.first, trailerName))
+			count++;
+	}
+	return (count);
 }

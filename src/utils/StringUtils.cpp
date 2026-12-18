@@ -3,15 +3,17 @@
 /*                                                        :::      ::::::::   */
 /*   StringUtils.cpp                                    :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: sneshev <sneshev@student.42.fr>            +#+  +:+       +#+        */
+/*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/25 14:53:51 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/11 15:31:27 by sneshev          ###   ########.fr       */
+/*   Updated: 2026/12/17 17:27:51 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "utils/StringUtils.hpp"
 #include <cctype>
+#include <cstdint>
+
 
 
 std::string toLowerCaseStr(const std::string& str)
@@ -96,4 +98,90 @@ bool stringContains(std::string_view s1, std::string_view s2) {
 		}
 	}
 	return (false);
+}
+
+bool isOnlyValidChars(const std::string& str, const std::string& validChars)
+{
+	return (isOnlyValidChars(str, validChars, false));
+}
+
+bool isCharInString(char c, const std::string& str)
+{
+	return (str.find(c) != std::string::npos);
+}
+
+bool isOnlyValidChars(const std::string& str, const std::string& validChars, bool alNumAllowed)
+{
+	if (str.empty())
+		return (true);
+	for (unsigned char c : str)
+	{
+		if (!isCharInString(c, validChars) && !(alNumAllowed && std::isalnum(c)))
+			return (false);
+	}
+	return (true);
+}
+
+bool hasInvalidChar(const std::string& str, const std::string& invalidChars)
+{
+	for (unsigned char c : str)
+	{
+		if (isCharInString(c, invalidChars))
+			return (true);
+	}
+	return (false);
+}
+
+int countStrOccurrence(const std::string& haystack, const std::string& needle)
+{
+	if (needle.empty() || haystack.empty())
+		return (0);
+
+	int count = 0;
+	size_t i = haystack.find(needle, 0);
+	while (i!= std::string::npos)
+	{
+			count++;
+			i += needle.size();
+			i = haystack.find(needle, i);
+	}
+	return (count);
+}
+
+std::string removePrefix(const std::string& str, const std::string& prefix)
+{
+	if (stringStartsWith(str, prefix))
+		return (str.substr(prefix.size()));
+	return (str);
+}
+
+std::string removeSuffix(const std::string& str, const std::string& suffix)
+{
+	if (stringEndsWith(str, suffix))
+		return (str.substr(0, str.size() - suffix.size()));
+	return (str);
+}
+
+//returns false in case of invalid hex or overflow
+bool hexStrToDec(const std::string& hexStr, unsigned long& dec)
+{
+	if (hexStr.empty())
+		return (false);
+
+	dec = 0;
+	std::string str = toLowerCaseStr(hexStr);
+	for (const char s : str)
+	{
+		size_t value;
+		if (s >= '0' && s <= '9')
+			value = s - '0';
+		else if (s >= 'a' && s <= 'f')
+			value = s - 'a' + 10;
+		else
+			return (false); // invalid hex character
+		if (dec > (SIZE_MAX - value) / 16)
+			return (false);
+		dec = dec * 16 + value;
+	}
+	return (true);
 }

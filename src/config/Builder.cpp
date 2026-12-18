@@ -173,7 +173,7 @@ std::string Builder::makePath(const Directive& dir, std::string arg) const{
 			return (arg);
 		else if (arg[0] == '/' && arg[1] == '.')
 			throw(SemanticError(badArg(dir.name, dir.line, dir.column)));
-	} 
+	}
 
 	return ("/" + arg);
 }
@@ -184,7 +184,7 @@ void Builder::setIndex(const Directive& dir, CommonConfigData& commonData) const
 	else if (commonData.indexFlag)
 		throw(SemanticError(duplicateDirective(dir.name, dir.line, dir.column)));
 
-	
+
 	std::string arg = makePath(dir, dir.args[0]);
 	std::filesystem::path indexPath;
 	try {
@@ -300,7 +300,7 @@ void Builder::setClientMaxBodySize(const Directive& dir, CommonConfigData& commo
 
 static bool isValidIPV4(std::string_view s) {
 	std::uint8_t u = 0;
-	
+
 	for (int i = 3; i > 0; --i) {
 		std::size_t pos = s.find('.');
 		if (pos == std::string_view::npos)
@@ -429,9 +429,7 @@ static bool isValidPort(std::string_view s, std::uint16_t& port) {
 
 	std::from_chars_result res = std::from_chars(s.data(), s.data() + s.size(), port);
 
-	if (res.ec != std::errc{} || res.ptr != s.data() + s.size())
-		return (false);
-	else if (port < 1 || port > MAX_PORT_NUMBER)
+	if (res.ec != std::errc{} || res.ptr != s.data() + s.size() || port == 0)
 		return (false);
 
 	return (true);
@@ -440,7 +438,7 @@ static bool isValidPort(std::string_view s, std::uint16_t& port) {
 bool Builder::isDuplicateEndpoint(const ListenEndpoint& inEndPoint) const {
 	for (const ListenEndpoint& ep : _endpoints) {
 		if (inEndPoint.host == ep.host && inEndPoint.port == ep.port)
-			return (true); 
+			return (true);
 	}
 	return (false);
 }
@@ -451,7 +449,7 @@ void Builder::setEndpoint(const Directive& dir, ServerConfigData& serverData) {
 		throw(SemanticError(badArgCount(dir.name, "1", dir.line, dir.column)));
 
 	std::string arg = dir.args[0];
-	std::string rawHost, rawPort; 
+	std::string rawHost, rawPort;
 
 	std::size_t separator = arg.rfind(':');
 	if (separator == 0)
@@ -520,7 +518,7 @@ void Builder::setAllowedMethods(const Directive& dir, LocationConfigData& locati
 		throw (SemanticError(badArgCount(dir.name, "<= 3", dir.line, dir.column)));
 	else if (locationData.allowedMethodsFlag)
 		throw (SemanticError(duplicateDirective(dir.name, dir.line, dir.column)));
-	
+
 	locationData.allowedMethods.clear();
 	for (const std::string& arg : dir.args) {
 		bool isValidArg = false;
@@ -555,7 +553,7 @@ static bool isValidRedirectTarget(std::string_view sv) {
 }
 
 void Builder::setRedirect(const Directive& dir, const CommonConfigData& commonData, LocationConfigData& locationData) const {
-	if (dir.args.size() != 2) 
+	if (dir.args.size() != 2)
 		throw (SemanticError(badArgCount(dir.name, "2", dir.line, dir.column)));
 	else if (commonData.autoIndexFlag || commonData.clientMaxBodySizeFlag
 	|| commonData.indexFlag || commonData.rootFlag
@@ -573,7 +571,7 @@ void Builder::setRedirect(const Directive& dir, const CommonConfigData& commonDa
 }
 
 void Builder::addLocationPrimaryDirectives(ParseNode& node, CommonConfigData& commonData, LocationConfigData& locationData) const {
-	for (std::vector<Directive>::iterator it = node.directives.begin(); it != node.directives.end(); ) { 
+	for (std::vector<Directive>::iterator it = node.directives.begin(); it != node.directives.end(); ) {
 		switch (getDirectiveType(it->name)) {
 			case DirectiveType::Root: {
 				setRoot(*it, commonData);
@@ -607,7 +605,7 @@ void Builder::addLocationPrimaryDirectives(ParseNode& node, CommonConfigData& co
 }
 
 void Builder::addLocationSecondaryDirectives(ParseNode& node, CommonConfigData& commonData, LocationConfigData& locationData) const {
-	for (std::vector<Directive>::iterator it = node.directives.begin(); it != node.directives.end(); ) { 
+	for (std::vector<Directive>::iterator it = node.directives.begin(); it != node.directives.end(); ) {
 		switch (getDirectiveType(it->name)) {
 			case DirectiveType::Index: {
 				setIndex(*it, commonData);

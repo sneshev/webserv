@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HttpRequestParser.hpp                              :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/11/24 12:08:09 by yaepark       #+#    #+#                 */
-/*   Updated: 2026/12/11 14:26:26 by yaepark       ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HttpRequestParser.hpp                              :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/11/24 12:08:09 by yaepark           #+#    #+#             */
+/*   Updated: 2026/12/17 15:01:53 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,6 +15,16 @@
 
 # include "HttpRequest.hpp"
 # include <string>
+
+#define MAX_REQUEST_LINE_SIZE 8 * 1024
+#define MAX_REQUEST_TARGET_SIZE 8 * 1024
+#define MAX_HEADER_LINE_SIZE 8 * 1024
+#define MAX_HEADER_SIZE 32 * 1024
+#define MAX_HEADER_COUNT 100
+#define MAX_BODY_SIZE 10 * 1024 * 1024 //! change this to match config
+#define MAX_TRANSFER_ENCODING_SIZE 8 * 1024
+#define MAX_TRAILER_SIZE 8 * 1024
+#define MAX_REQUEST_SIZE (MAX_BODY_SIZE + MAX_HEADER_SIZE + MAX_REQUEST_LINE_SIZE)
 
 enum eParseResult
 {
