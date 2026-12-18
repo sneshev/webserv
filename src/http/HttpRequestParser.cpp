@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/12/03 15:14:12 by yaepark       #+#    #+#                 */
-/*   Updated: 2026/12/18 14:51:49 by yaepark       ########   odam.nl         */
+/*   Updated: 2026/12/18 16:17:10 by yaepark       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,35 +15,29 @@
 #include <iostream>
 #include <algorithm>
 #include "utils/StringUtils.hpp"
+#include "config/ServerConfig.hpp"
 
-HttpRequestParser::HttpRequestParser()
+
+HttpRequestParser::HttpRequestParser(const ServerConfig& config): _config(config)
 {
+
 }
 
-HttpRequestParser::HttpRequestParser(const std::string& unparsedBuffer)
-	: _unparsedBuffer(unparsedBuffer)
+HttpRequestParser::HttpRequestParser(const ServerConfig& config, const std::string& unparsedBuffer)
+	: 	_config(config),  _unparsedBuffer(unparsedBuffer)
 {
 }
 
 HttpRequestParser::HttpRequestParser(const HttpRequestParser& other)
-	: _unparsedBuffer(other._unparsedBuffer),
-	  _requestBuffer(other._requestBuffer),
-	  _parsedRequest(other._parsedRequest),
-	  _errorStatusCode(other._errorStatusCode)
+	:	_config(other._config),
+		_unparsedBuffer(other._unparsedBuffer),
+		_requestBuffer(other._requestBuffer),
+		_parsedRequest(other._parsedRequest),
+		_errorStatusCode(other._errorStatusCode)
 {
+
 }
 
-HttpRequestParser& HttpRequestParser::operator=(const HttpRequestParser& other)
-{
-	if (this != &other)
-	{
-		_unparsedBuffer = other._unparsedBuffer;
-		_requestBuffer = other._requestBuffer;
-		_parsedRequest = other._parsedRequest;
-		_errorStatusCode = other._errorStatusCode;
-	}
-	return (*this);
-}
 
 HttpRequestParser::~HttpRequestParser()
 {
@@ -928,6 +922,7 @@ eParseResult HttpRequestParser::parseContentLength(HttpRequest &tmp,
 	size_t& parsedBytes)
 {
 	size_t firstContentLength = 0;
+	size_t maxBodySize = _config.getClientMaxBodySize();
 	for (size_t i = 0; i < contentLengthHeaders.size(); i++)
 	{
 		std::string contentLengthValue = contentLengthHeaders[i].second;
@@ -940,8 +935,8 @@ eParseResult HttpRequestParser::parseContentLength(HttpRequest &tmp,
 				_errorStatusCode = STATUS_BAD_REQUEST;
 				return (PARSE_ERROR); //invalid value for Content-Length e.g. 10abc
 			}
-			if (contentLength > MAX_BODY_SIZE / 10 ||
-				(contentLength == MAX_BODY_SIZE / 10 && c - '0' > MAX_BODY_SIZE % 10))
+			if (contentLength > maxBodySize / 10 ||
+				(contentLength == maxBodySize / 10 && c - '0' > maxBodySize % 10))
 			{
 				_errorStatusCode = STATUS_CONTENT_TOO_LARGE;
 				return (PARSE_ERROR);

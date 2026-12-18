@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   HttpRequestParser.hpp                              :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/11/24 12:08:09 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/17 15:01:53 by yaepark          ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   HttpRequestParser.hpp                              :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/11/24 12:08:09 by yaepark       #+#    #+#                 */
+/*   Updated: 2026/12/18 16:16:00 by yaepark       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,16 +15,17 @@
 
 # include "HttpRequest.hpp"
 # include <string>
+# include "configMacros.hpp"
+
+class ServerConfig;
 
 #define MAX_REQUEST_LINE_SIZE 8 * 1024
 #define MAX_REQUEST_TARGET_SIZE 8 * 1024
 #define MAX_HEADER_LINE_SIZE 8 * 1024
 #define MAX_HEADER_SIZE 32 * 1024
 #define MAX_HEADER_COUNT 100
-#define MAX_BODY_SIZE 10 * 1024 * 1024 //! change this to match config
 #define MAX_TRANSFER_ENCODING_SIZE 8 * 1024
 #define MAX_TRAILER_SIZE 8 * 1024
-#define MAX_REQUEST_SIZE (MAX_BODY_SIZE + MAX_HEADER_SIZE + MAX_REQUEST_LINE_SIZE)
 
 enum eParseResult
 {
@@ -36,6 +37,7 @@ enum eParseResult
 class HttpRequestParser
 {
 	private:
+	const ServerConfig& _config;
 	std::string _unparsedBuffer; //all unparsed bytes
 	std::string _requestBuffer; //buffer of one complete request
 	HttpRequest _parsedRequest;//object containing the parsed _requestBuffer
@@ -54,12 +56,13 @@ class HttpRequestParser
 		size_t& parsedBytes);
 	bool isValidTransferEncodingToken(const std::string& token);
 
-	public:
-	HttpRequestParser();
-	HttpRequestParser(const std::string& unparsedBuffer);
+	HttpRequestParser() = delete;
+	HttpRequestParser& operator=(const HttpRequestParser& other) = delete;
 
+	public:
+	HttpRequestParser(const ServerConfig& config);
+	HttpRequestParser(const ServerConfig& config, const std::string& unparsedBuffer);
 	HttpRequestParser(const HttpRequestParser& other);
-	HttpRequestParser& operator=(const HttpRequestParser& other);
 
 	~HttpRequestParser();
 

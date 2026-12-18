@@ -15,6 +15,7 @@ DEPS = $(OBJS:.o=.d)
 TESTNAME = test_webserv
 
 TESTSRCS =	$(wildcard tests/*.cpp) \
+			src/Router.cpp \
 			$(wildcard src/http/*.cpp) \
 			$(wildcard src/utils/*.cpp) \
 			$(wildcard src/config/*.cpp)

@@ -21,18 +21,15 @@ class ServerConfig;
 class HttpHandler
 {
 	private:
-	//Do not use
-	HttpHandler();
-	//Do not use
-	HttpHandler(const HttpHandler& other);
-	//Do not use
-	HttpHandler& operator=(const HttpHandler& other);
+	HttpHandler() = delete;
+	HttpHandler(const HttpHandler& other) = delete;
+	HttpHandler& operator=(const HttpHandler& other) = delete;
 
 	const ServerConfig& _config;
 	HttpResponse _response;
 
 	const HttpResponse& createErrorResponse(int statusCode, const HttpRequest& request);
-
+	void setErrorBody(int statusCode);
 	public:
 	HttpHandler(const ServerConfig& config);
 	~HttpHandler();
