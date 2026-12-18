@@ -1,50 +1,34 @@
 #pragma once
 
-#include "Client.hpp"
-#include <vector>
-#include <exception>
-#include <unistd.h>
-#include <sys/socket.h>
-#include <sys/types.h>
-#include <string>
-#include <errno.h>
-#include <cstring>
+#include "ListenerManager.hpp"
+#include "ClientManager.hpp"
+#include "EpollManager.hpp"
+
 
 class Server
 {
 	private:
-		int					_serverSocket;
-		std::vector<Client> _clients;
-		const ServerConfig&	_config;
+		ListenerManager	_listenerManager;
+		ClientManager	_clientManager;
+		EpollManager	_epollManager;
+		bool			_listenersPaused = false;
 
 	public:
-		Server(const ServerConfig& config);
+		Server(const std::vector<ServerConfig>& serverConfigs);
 		~Server();
 
-		void run();
+		void	run();
 
-		class FailedToInitialize : public std::exception
-		{
-			public:
-				virtual const char* what() const noexcept;
-		};
-
-		// class ClientRuntimeError: public std::runtime_error
-		// {
-		// 	public:
-		// 		ClientRuntimeError(const std::string& message);
-		// }
-
-		// do we need a failed to accept client? 
+		// TEMP
+		// void	printListeners() const;
 
 	private:
-		void handleIncomingData();
-		void handleOutgoingData();
-
-		void createServerSocket();
-		void bindServerSocket();
-		void listenServerSocket();
-		void acceptClient();
-		void closeClient();
-		void closeServer();
+		void	startListeners();
+		void	pauseListeners();
+		void	resumeListeners();
+		bool	handleEpollin(int fd);
+		bool	handleEpollout(int fd);
+		void	handleListenerEvent(const epoll_event& event);
+		void	handleClientEvent(const epoll_event& event);
+		bool	handleEvents(const EpollResult& epollResult);
 };
