@@ -1,100 +1,177 @@
 #include "Server.hpp"
 
-Server::Server(const ServerConfig& config) : _config(config)
+Server::Server(const std::vector<ServerConfig>& serverConfigs)
+: _listenerManager(serverConfigs)
 {
-	try
-	{
-		createServerSocket();
-		bindServerSocket();
-		listenServerSocket();
-	}
-	catch(const std::exception& e)
-	{
-		std::cerr << e.what() << std::endl;
-		throw FailedToInitialize();
-	}
+	startListeners();
 }
 
 Server::~Server()
+{}
+
+void	Server::startListeners()
 {
-	close(_serverSocket);
+	const std::unordered_map<int, Listener>& listeners = _listenerManager.getListeners();
+
+	for (const std::pair<const int, Listener>& entry: listeners)
+	{
+		_epollManager.add(entry.first, EPOLLIN);
+	}
 }
 
-void Server::createServerSocket()
+void	Server::pauseListeners()
 {
-	_serverSocket = socket(PF_INET, SOCK_STREAM | SOCK_NONBLOCK, 0);
+	const std::unordered_map<int, Listener>& listeners = _listenerManager.getListeners();
 
-	if (_serverSocket == ERROR)
-		throw std::runtime_error(strerror(errno));
+	for (const std::pair<const int, Listener>& entry: listeners)
+	{
+		_epollManager.modify(entry.first, 0);
+	}
+
+	_listenersPaused = true;
 }
 
-void Server::bindServerSocket()
+void	Server::resumeListeners()
 {
-	sockaddr_in sockadd{};
-	sockadd.sin_family = PF_INET;
-	sockadd.sin_port = htons(8080);
-	sockadd.sin_addr.s_addr = INADDR_ANY;
+	const std::unordered_map<int, Listener>& listeners = _listenerManager.getListeners();
 
-	if (bind(_serverSocket, (sockaddr*)&sockadd, sizeof(sockaddr_in)) == ERROR)
-		throw std::runtime_error(strerror(errno));
+	for (const std::pair<const int, Listener>& entry: listeners)
+	{
+		_epollManager.modify(entry.first, EPOLLIN);
+	}
+
+	_listenersPaused = false;
 }
 
-void Server::listenServerSocket()
+void	Server::handleListenerEvent(const epoll_event& event)
 {
-	if (listen(_serverSocket, SOMAXCONN) == ERROR)
-		throw std::runtime_error(strerror(errno));
-}
+	std::cout << "\n==RECEIVED EPOLLIN LISTENER==\n";
+	int fd = event.data.fd;
 
-void Server::run()
-{
-	/*handle poll in here and only call acceptClient, handleIncomingData
-	and handleOutgoingData through poll*/
-}
+	if (event.events & EPOLLERR) {
+		std::cerr << "\n==RECEIVED EPOLLERR==\n";
+		_listenerManager.handleListenerDown(fd);
+		return;
+	}
 
-
-void Server::acceptClient()
-{
-	int clientSocket;
-
-	clientSocket = accept(_serverSocket, nullptr, nullptr);
-	if (clientSocket == ERROR)
-		throw std::runtime_error(strerror(errno));
-
-	Client client(clientSocket, _config);
-	_clients.push_back(client);
-}
-
-void Server::handleIncomingData()
-{
+	const Listener& listener = _listenerManager.getListener(fd);
 	try
 	{
-		_client[x].handleRequest
+		int clientFd = _clientManager.acceptClient(fd, listener.config);
+		_epollManager.add(clientFd, EPOLLIN);
 	}
-	catch(/*catch runtime_error*/)
+	catch(const ClientManager::TooManyClientsException& e)
 	{
-		/*display set errno*/
-		/*throw ClientRuntimeError, but it isnt needed actually, just close the connection
-		so when do we need this? put it back in client.hpp?*/
+		pauseListeners();
+		std::cerr << "Error: " << e.what() << "\n";
+		return;
 	}
 }
 
-void Server::handleOutgoingData()
+bool	Server::handleEpollin(int fd)
 {
+	std::cout << "\n==RECEIVED EPOLLIN==\n";
+
+	try 
+	{
+		_clientManager.handleClientRead(fd);
+	}
+	catch (const Client::ClientDisconnectException& e)
+	{
+		std::cout << "\n-Client disconnect-\n";
+		_clientManager.handleClientDown(fd);
+		if (_listenersPaused)
+			resumeListeners();
+		return false;
+	}
+
+	if (_clientManager.hasPendingResponse(fd))
+		_epollManager.modify(fd, EPOLLIN | EPOLLOUT);
+
+	return true;
 }
 
-void Server::closeClient()
-{}
-
-void Server::closeServer()
+bool	Server::handleEpollout(int fd)
 {
-	// i should disconnect all clients gracefully, call closeClient
+	std::cout << "\n==RECEIVED EPOLLOUT==\n";
+
+	try
+	{
+		_clientManager.handleClientSend(fd);
+	}
+	catch (const Client::ClientDisconnectException& e)
+	{
+		std::cout << "\n-Client disconnect-\n";
+		_clientManager.handleClientDown(fd);
+		if (_listenersPaused)
+			resumeListeners();
+		return false;
+	}
+
+	if (!_clientManager.hasPendingResponse(fd))
+		_epollManager.modify(fd, EPOLLIN);
+
+	return true;
 }
 
-const char* Server::FailedToInitialize::what() const
+void	Server::handleClientEvent(const epoll_event& event)
 {
-	return "Failed to initialize server";
+	int fd = event.data.fd;
+
+	if (event.events & EPOLLIN) {
+		if (!handleEpollin(fd))
+			return;
+	}
+	if (event.events & EPOLLOUT) {
+		if (!handleEpollout(fd))
+			return;
+	}
+	if (event.events & EPOLLHUP || event.events & EPOLLERR)
+	{
+		std::cerr << "\n==RECEIVED A CLIENT DISCONNECT/ERROR==\n";
+		_clientManager.handleClientDown(fd);
+		startListeners();
+		return;
+	}
 }
 
-Client::ClientRuntimeError::ClientRuntimeError(const std::string& message)
-: std::runtime_error(message)
-{}
+bool	Server::handleEvents(const EpollResult& epollResult)
+{
+	for (int i = 0; i < epollResult.readyEvents; i++)
+	{
+		const epoll_event&	event = epollResult.events[i];
+
+		if (_listenerManager.isListener(event.data.fd))
+			handleListenerEvent(event);
+
+		else
+			handleClientEvent(event);
+	}
+	return true;
+}
+
+void	Server::run()
+{
+	EpollResult epollResult;
+
+	while (1)
+	{
+		epollResult = _epollManager.waitForEvents();
+		if (epollResult.readyEvents == ERROR)
+			throw std::runtime_error(strerror(errno));
+
+		handleEvents(epollResult);
+		// if (!handleEvents(epollResult))
+		// 	break;
+	}
+}
+
+// void	Server::printListeners() const
+// {
+// 	const std::unordered_map<int, Listener>& listeners = _listenerManager.getListeners();
+// 	for (const std::pair<const int, Listener>& entry: listeners)
+// 	{
+// 		entry.second.printListener("Listener");
+// 	}
+// }
+
