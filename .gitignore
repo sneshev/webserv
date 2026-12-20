@@ -3,3 +3,6 @@ obj/
 
 # files
 webserv
+test_webserv
+tmp.txt
+*.json

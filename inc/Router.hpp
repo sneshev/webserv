@@ -6,11 +6,6 @@
 #include <string_view>
 #include <filesystem>
 
-// #define PATH_TRAVERSING_NOT_ALLOWED "Invalid path: traversing not allowed"
-// #define PATH_NOT_START_WITH_SLASH "Invalid path: does not start with '/'"
-// #define PATH_EMPTY "Invalid path: is empty"
-// #define PATH_INVALID "Invalid path"
-
 namespace Router {
 	enum class ResolveStatus {
 		Success,

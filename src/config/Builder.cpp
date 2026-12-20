@@ -1,6 +1,5 @@
 #include "Builder.hpp"
 #include "StringUtils.hpp"
-using namespace StringUtils;
 
 #include <string_view>
 #include <charconv>
@@ -185,7 +184,7 @@ void Builder::setIndex(const Directive& dir, CommonConfigData& commonData) const
 	else if (commonData.indexFlag)
 		throw(SemanticError(duplicateDirective(dir.name, dir.line, dir.column)));
 
-	
+
 	std::string arg = makePath(dir, dir.args[0]);
 	std::filesystem::path indexPath;
 	try {

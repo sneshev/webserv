@@ -1,6 +1,5 @@
 #include "Router.hpp"
 #include "StringUtils.hpp"
-using namespace StringUtils;
 
 namespace Router {
 
