@@ -256,10 +256,10 @@ void Builder::setAutoIndex(const Directive& dir, CommonConfigData& commonData) c
 	commonData.autoIndexFlag = true;
 }
 
-void Builder::setClientMaxBodySize(const Directive& dir, CommonConfigData& commonData) const {
+void Builder::setClientMaxBodySize(const Directive& dir, ServerConfigData& serverData) const {
 	if (dir.args.size() != 1)
 		throw(SemanticError(badArgCount(dir.name, "1", dir.line, dir.column)));
-	else if (commonData.clientMaxBodySizeFlag == true)
+	else if (serverData.clientMaxBodySizeFlag == true)
 		throw(SemanticError(duplicateDirective(dir.name, dir.line, dir.column)));
 
 	std::string_view arg = dir.args[0];
@@ -295,8 +295,8 @@ void Builder::setClientMaxBodySize(const Directive& dir, CommonConfigData& commo
 		throw (SemanticError(badArg(dir.name, dir.line, dir.column)));
 	else if (value > std::numeric_limits<std::size_t>::max() / multiplier)
 		throw (SemanticError(argOutOfBounds(dir.name, dir.line, dir.column)));
-	commonData.clientMaxBodySizeFlag = true;
-	commonData.clientMaxBodySize = value * multiplier;
+	serverData.clientMaxBodySizeFlag = true;
+	serverData.clientMaxBodySize = value * multiplier;
 }
 
 static bool isValidIPV4(std::string_view s) {
@@ -558,8 +558,7 @@ static bool isValidRedirectTarget(std::string_view sv) {
 void Builder::setRedirect(const Directive& dir, const CommonConfigData& commonData, LocationConfigData& locationData) const {
 	if (dir.args.size() != 2) 
 		throw (SemanticError(badArgCount(dir.name, "2", dir.line, dir.column)));
-	else if (commonData.autoIndexFlag || commonData.clientMaxBodySizeFlag
-	|| commonData.indexFlag || commonData.rootFlag
+	else if (commonData.autoIndexFlag || commonData.indexFlag || commonData.rootFlag
 	|| locationData.allowedMethodsFlag || !locationData.uploadPath.empty()) {
 		throw(SemanticError(incompatibleDirective(dir.name, dir.line, dir.column)));
 	}
@@ -584,12 +583,6 @@ void Builder::addLocationPrimaryDirectives(ParseNode& node, CommonConfigData& co
 
 			case DirectiveType::AutoIndex: {
 				setAutoIndex(*it, commonData);
-				it = node.directives.erase(it);
-				break;
-			}
-
-			case DirectiveType::ClientMaxBodySize: {
-				setClientMaxBodySize(*it, commonData);
 				it = node.directives.erase(it);
 				break;
 			}
@@ -648,7 +641,6 @@ static void resetLocationDirectiveFlags(CommonConfigData& commonData, LocationCo
 	commonData.rootFlag = false;
 	commonData.indexFlag = false;
 	commonData.autoIndexFlag = false;
-	commonData.clientMaxBodySizeFlag = false;
 	locationData.allowedMethodsFlag = false;
 	locationData.uploadPathFlag = false;
 }
@@ -689,7 +681,7 @@ void Builder::addServerPrimaryDirectives(ParseNode& node, CommonConfigData& comm
 			}
 
 			case DirectiveType::ClientMaxBodySize: {
-				setClientMaxBodySize(*it, commonData);
+				setClientMaxBodySize(*it, serverData);
 				it = node.directives.erase(it);
 				break;
 			}
