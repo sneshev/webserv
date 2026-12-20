@@ -4,6 +4,7 @@ ServerConfig::ServerConfig(const CommonConfigData& inCommonData, const ServerCon
 	: CommonConfig(inCommonData),
 		_locations(inLocations),
 		_endpoints(inServerData.endpoints),
+		_clientMaxBodySize(inServerData.clientMaxBodySize),
 		_errorPages(inServerData.errorPages)
 { }
 
@@ -37,6 +38,11 @@ const std::vector<ListenEndpoint>& ServerConfig::getEndpoints() const {
 const std::map<std::uint16_t, std::filesystem::path>& ServerConfig::getErrorPages() const {
 	return (_errorPages);
 }
+
+std::size_t ServerConfig::getClientMaxBodySize() const {
+	return (_clientMaxBodySize);
+}
+
 
 void ServerConfig::print() {
 	std::cout << BRR_Cyan << "Printing Server" << BRR_Reset << "\n";

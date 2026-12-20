@@ -61,7 +61,6 @@ void LocationConfig::print(size_t depth) {
 		std::cout << printDepth(depth) << BRR_Green << "root: " << BRR_Reset << _root << "\n";
 		std::cout << printDepth(depth) << BRR_Green << "index: " << BRR_Reset << (_index.empty() ? "none" : _index) << "\n";
 		std::cout << printDepth(depth) << BRR_Green << "autoindex: " << BRR_Reset << (_autoIndex ? "on" : "off") << "\n";
-		std::cout << printDepth(depth) << BRR_Green << "client max body size: " << BRR_Reset << _clientMaxBodySize << " bytes\n";
 		if (!_uploadPath.empty())
 			std::cout << printDepth(depth) << BRR_Green << "upload path: " << BRR_Reset << _uploadPath << "\n";
 	}
