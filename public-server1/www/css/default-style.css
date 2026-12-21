@@ -1,0 +1,41 @@
+#home-button {
+	transform: scale(2);
+	margin: 10px;
+	position: sticky;
+	top: 15px;
+}
+
+#home-button:hover {
+	animation: get-bigger-home 5s;
+}
+
+#home-anchor:any-link {
+	color: black;
+}
+
+.box {
+	min-width: 300px;
+	min-height: 300px;
+
+	margin: 15px;
+	padding: 10px;
+	border: 1px solid;
+
+	display: flex;
+	flex-direction: column;
+}
+
+.at-bottom {
+	margin-top: auto;
+}
+
+.box-title {
+}
+
+.box-description {
+}
+
+@keyframes get-bigger-home {
+	10% { transform:  scale(2.5);}
+	70% { transform:  scale(2.5);}
+}
