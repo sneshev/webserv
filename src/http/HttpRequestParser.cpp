@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HttpRequestParser.cpp                              :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/12/03 15:14:12 by yaepark       #+#    #+#                 */
-/*   Updated: 2026/12/18 16:17:10 by yaepark       ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HttpRequestParser.cpp                              :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/12/03 15:14:12 by yaepark           #+#    #+#             */
+/*   Updated: 2026/12/21 14:20:23 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -45,7 +45,7 @@ HttpRequestParser::~HttpRequestParser()
 
 void HttpRequestParser::resetParserState()
 {
-	_errorStatusCode = 0;
+	_errorStatusCode = STATUS_DEFAULT;
 	_requestBuffer.clear();
 	_parsedRequest.resetRequest();
 }
@@ -154,7 +154,7 @@ bool isValidIPv4(const std::string& hostname)
 	{
 		if (group.empty() || group.size() > 3)
 			return (false);
-		if (group.size() > 1 && group[0] == '0')
+		if (group.size() > 1 && group.at(0) == '0')
     		return (false);
 
 		int value = 0;
@@ -335,7 +335,7 @@ eStatusCode parseAbsoluteForm(const std::string& str, HttpRequest& tmp)
 }
 bool isValidRequestTarget(const std::string& requestTarget)
 {
-	if (requestTarget.empty() || requestTarget.size() > MAX_REQUEST_TARGET_SIZE)
+	if (requestTarget.empty())
 		return (false);
 	std::string allowedCharacters = "-._~!$&'()*+,;=:@/?%[]";
 	int hexCount = 0;
@@ -382,6 +382,8 @@ eStatusCode parseAuthorityForm(const std::string& str, HttpRequest& tmp)
 eStatusCode parseRequestTarget(const std::string& requestTarget, HttpRequest& tmp)
 {
 	eStatusCode status = STATUS_DEFAULT;
+	if (requestTarget.size() > MAX_REQUEST_TARGET_SIZE)
+		return (STATUS_URI_TOO_LONG);
 	if (!isValidRequestTarget(requestTarget))
 		return (STATUS_BAD_REQUEST);
 	if (requestTarget.find("/") == 0) //origin form
@@ -444,18 +446,18 @@ bool isValidHost(const HttpRequest& tmp)
 
 	if (tmp.getHttpVersion() == "HTTP/1.1")
 	{
-		if (host.size() != 1 || host[0].second.empty())
+		if (host.size() != 1 || host.at(0).second.empty())
 			return (false);
 	}
 	else if (tmp.getHttpVersion() == "HTTP/1.0")
 	{
 		if (host.size() > 1) // accepts 0 and 1
 			return (false);
-		if (!host.empty() && host[0].second.empty())
+		if (!host.empty() && host.at(0).second.empty())
 			return (false);
 	}
 	if (!host.empty())
-		if (!isValidHostValue(host[0].second))
+		if (!isValidHostValue(host.at(0).second))
 			return (false);
 	return (true);
 }
@@ -925,7 +927,7 @@ eParseResult HttpRequestParser::parseContentLength(HttpRequest &tmp,
 	size_t maxBodySize = _config.getClientMaxBodySize();
 	for (size_t i = 0; i < contentLengthHeaders.size(); i++)
 	{
-		std::string contentLengthValue = contentLengthHeaders[i].second;
+		std::string contentLengthValue = contentLengthHeaders.at(i).second;
 		size_t contentLength = 0;
 
 		for (unsigned char c : contentLengthValue)
@@ -936,7 +938,7 @@ eParseResult HttpRequestParser::parseContentLength(HttpRequest &tmp,
 				return (PARSE_ERROR); //invalid value for Content-Length e.g. 10abc
 			}
 			if (contentLength > maxBodySize / 10 ||
-				(contentLength == maxBodySize / 10 && c - '0' > maxBodySize % 10))
+				(contentLength == maxBodySize / 10 && static_cast<size_t>(c - '0') > maxBodySize % 10))
 			{
 				_errorStatusCode = STATUS_CONTENT_TOO_LARGE;
 				return (PARSE_ERROR);
@@ -1041,7 +1043,7 @@ const HttpRequest& HttpRequestParser::getParsedRequest() const
 	return (_parsedRequest);
 }
 
-int HttpRequestParser::getErrorStatusCode() const
+eStatusCode HttpRequestParser::getErrorStatusCode() const
 {
 	return (_errorStatusCode);
 }

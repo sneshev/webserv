@@ -26,8 +26,16 @@ int main()
 	// }
 	// std::cout << "All HTTP tests passed." << std::endl;
 
-	testGetHandler();
-	testErrorHandler1();
+	try
+	{
+		testGetHandler();
+		testErrorHandler1();
+	}
+	catch (const std::exception& error)
+	{
+		std::cerr << "Test failure: " << error.what() << std::endl;
+		return (1);
+	}
 
 	return (0);
 

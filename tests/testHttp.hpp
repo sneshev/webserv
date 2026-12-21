@@ -13,7 +13,23 @@
 #ifndef TEST_HTTP_HPP
 # define TEST_HTTP_HPP
 
+# include <cassert>
+# include <stdexcept>
+# include <string>
+
 extern bool g_testVerbose;
+
+inline void testAssert(bool condition, const char *expression,
+	const char *file, int line)
+{
+	if (!condition)
+		throw (std::runtime_error(std::string(file) + ":"
+			+ std::to_string(line) + ": assertion failed: " + expression));
+}
+
+# undef assert
+# define assert(...) testAssert(static_cast<bool>((__VA_ARGS__)), \
+	#__VA_ARGS__, __FILE__, __LINE__)
 
 void testHttpRequest(void);
 int testHttpRequestParser(void);

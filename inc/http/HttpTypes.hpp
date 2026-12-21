@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HttpTypes.hpp                                      :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/11/23 15:31:54 by yaepark       #+#    #+#                 */
-/*   Updated: 2026/12/04 13:51:41 by yaepark       ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HttpTypes.hpp                                      :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/11/23 15:31:54 by yaepark           #+#    #+#             */
+/*   Updated: 2026/12/21 13:01:11 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -26,6 +26,8 @@ enum eStatusCode
 	STATUS_UNAUTHORIZED_ERROR = 401,
 	STATUS_FORBIDDEN = 403,
 	STATUS_NOT_FOUND = 404,
+	STATUS_METHOD_NOT_ALLOWED = 405,
+	STATUS_CONFLICT = 409,
 	STATUS_LENGTH_REQUIRED = 411,
 	STATUS_CONTENT_TOO_LARGE = 413,
 	STATUS_URI_TOO_LONG = 414,
