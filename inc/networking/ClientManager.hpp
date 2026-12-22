@@ -34,12 +34,6 @@ class ClientManager
 		bool			hasPendingResponse(int fd) const;
 
 
-		class TooManyClientsException : std::exception
-		{
-			public:
-				virtual const char* what() const noexcept;
-		};
-
 	private:
 		Client&	getClient(int fd);
 		void	closeClients();

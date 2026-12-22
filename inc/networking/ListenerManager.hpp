@@ -23,6 +23,7 @@ class ListenerManager
 		const Listener&							getListener(int fd) const;
 		const std::unordered_map<int, Listener>	getListeners() const;
 		void									handleListenerDown(int fd);
+		int										getListenerCount() const;
 
 
 	private:

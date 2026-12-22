@@ -95,6 +95,12 @@ const std::unordered_map<int, Listener>	ListenerManager::getListeners() const
 	return _listeners;
 }
 
+int	ListenerManager::getListenerCount() const
+{
+	return _listeners.size();
+}
+
+
 void	ListenerManager::handleListenerDown(int fd)
 {
 	// JUST FOR PRINTING
