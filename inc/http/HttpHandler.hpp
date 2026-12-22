@@ -35,6 +35,7 @@ class HttpHandler
 	const HttpResponse& createErrorResponse(eStatusCode statusCode, const HttpRequest& request);
 	void setConnectionHeaders(const HttpRequest& request, eStatusCode statusCode);
 	void setErrorBody(eStatusCode statusCode);
+	void setContentTypeHeader(const std::string& type);
 
 	public:
 	HttpHandler(const ServerConfig& config);

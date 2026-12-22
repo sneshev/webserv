@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/03 17:59:20 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/21 14:21:32 by yaepark          ###   ########.fr       */
+/*   Updated: 2026/12/22 17:26:35 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,6 +14,7 @@
 #include "http/HttpRequest.hpp"
 #include "Router.hpp"
 #include "config/ServerConfig.hpp"
+#include "utils/StringUtils.hpp"
 #include <fstream>
 #include <filesystem>
 #include <sstream>
@@ -33,6 +34,10 @@ std::string getReasonPhraseFromCode(eStatusCode statusCode)
 	{
 		case STATUS_OK:
 			return ("OK");
+		case STATUS_CREATED:
+			return ("Created");
+		case STATUS_NO_CONTENT:
+			return ("No Content");
 		case STATUS_BAD_REQUEST:
 			return ("Bad Request");
 		case STATUS_UNAUTHORIZED_ERROR:
@@ -51,6 +56,8 @@ std::string getReasonPhraseFromCode(eStatusCode statusCode)
 			return ("Content Too Large");
 		case STATUS_URI_TOO_LONG:
 			return ("URI Too Long");
+		case STATUS_UNSUPPORTED_MEDIA_TYPE:
+			return ("Unsupported Media Type");
 		case STATUS_REQUEST_HEADER_FIELDS_TOO_LARGE:
 			return ("Request Header Fields Too Large");
 		case STATUS_INTERNAL_SERVER_ERROR:
@@ -86,7 +93,6 @@ eStatusCode convertStatusCode(Router::ResolveStatus status)
 			return (STATUS_NOT_FOUND);
 		case Router::ResolveStatus::InternalError:
 			return (STATUS_INTERNAL_SERVER_ERROR);
-
 		default:
 			return (STATUS_INTERNAL_SERVER_ERROR);
 	}
@@ -129,41 +135,21 @@ bool shouldCloseConnection(const HttpRequest& request, eStatusCode statusCode)
 	return (false);
 }
 
-
-eStatusCode HttpHandler::handleGet(const HttpRequest& request)
+std::string getContentType(const std::string& fileName)
 {
-	Router::RouterResult result = Router::resolveGetPath(request.getPath(), _config);
-	if (result.status != Router::ResolveStatus::Success)
-	{
-		eStatusCode code = convertStatusCode(result.status);
-		createErrorResponse(code, request);
-		return (code);
-	}
-	else
-	{
+	size_t pos = fileName.find_last_of(".");
+	if (pos == std::string::npos)
+		return ("text/plain");
 
-		std::ifstream pageFile(result.path);
-		if (!pageFile)
-		{
-			std::cerr << "HttpHandler::handleGet std::ifstream fail" ;
-			_response.setBody("<!-- error 500 -->");
-		}
-		else
-		{
-			std::stringstream buffer;
-			buffer << pageFile.rdbuf();
-			_response.setBody(buffer.str());
-		}
-	}
-	return (STATUS_OK);
+	std::string extension = fileName.substr(pos + 1);
+	if (isEqualIgnoreCase(extension, "html") || isEqualIgnoreCase(extension, "htm"))
+		return ("text/html");
+	if (isEqualIgnoreCase(extension, "txt"))
+		return ("text/plain");
+	if (isEqualIgnoreCase(extension, "png"))
+		return ("image/png");
+	return ("application/octet-stream");
 }
-
-//handles request headers
-//Handles request using one of the allowed methods: GET, POST, DELETE
-//Adds default headers, set connection-related headers
-// ensures response headers are consistent
-// build and save to _response
-
 void HttpHandler::setConnectionHeaders(const HttpRequest& request, eStatusCode statusCode)
 {
 	if (shouldCloseConnection(request, statusCode))
@@ -175,6 +161,76 @@ void HttpHandler::setConnectionHeaders(const HttpRequest& request, eStatusCode s
 	}
 }
 
+void HttpHandler::setContentTypeHeader(const std::string& type)
+{
+	_response.addHeader(PairString("Content-Type", type));
+}
+
+eStatusCode HttpHandler::handleGet(const HttpRequest& request)
+{
+	Router::RouterResult result = Router::resolveGetPath(request.getPath(), _config);
+	if (result.status != Router::ResolveStatus::Success)
+		return (convertStatusCode(result.status));
+
+	std::ifstream pageFile(result.path);
+	if (!pageFile)
+		return (STATUS_INTERNAL_SERVER_ERROR);
+
+	std::stringstream buffer;
+	buffer << pageFile.rdbuf();
+	_response.setBody(buffer.str());
+	setContentTypeHeader(getContentType(result.path));
+	return (STATUS_OK);
+}
+
+eStatusCode HttpHandler::handlePost(const HttpRequest& request)
+{
+	//Is the body format supported? 415
+	//Is the Content-Type supported by your server? 415
+	//Does the body satisfy any application-specific requirements? 400
+	//Are there any restrictions on the uploaded file type or filename? 400
+
+
+	Router::RouterResult result = Router::resolvePostPath(request.getPath(), _config);
+	if (result.status != Router::ResolveStatus::Success)
+		return (convertStatusCode(result.status));
+	if (std::filesystem::exists(result.path))
+		return (STATUS_CONFLICT);
+	if (request.getBody().size() > _config.getClientMaxBodySize())
+		return (STATUS_CONTENT_TOO_LARGE);
+
+	//CGI or not?
+	//CGI Handler
+
+	std::ofstream newFile(result.path);
+	if (!newFile.is_open())
+		return (STATUS_INTERNAL_SERVER_ERROR);
+
+	newFile << request.getBody();
+	if (!newFile.good())
+		return (STATUS_INTERNAL_SERVER_ERROR);
+	_response.addHeader(PairString("Location", request.getPath()));
+	return (STATUS_CREATED);
+}
+
+eStatusCode HttpHandler::handleDelete(const HttpRequest& request)
+{
+	Router::RouterResult result = Router::resolveDeletePath(request.getPath(), _config);
+	if (result.status != Router::ResolveStatus::Success)
+		return (convertStatusCode(result.status));
+
+	std::error_code fileError;
+	bool success = std::filesystem::remove(result.path, fileError);
+	if (fileError == std::errc::permission_denied)
+		return (STATUS_FORBIDDEN);
+	else if (fileError)
+		return (STATUS_INTERNAL_SERVER_ERROR);
+	else if (!success)
+		return (STATUS_NOT_FOUND);
+	return (STATUS_NO_CONTENT);
+}
+
+//! need to handle request headers
 const HttpResponse& HttpHandler::handleRequest(const HttpRequest& request)
 {
 	_response.clearResponse();
@@ -182,13 +238,18 @@ const HttpResponse& HttpHandler::handleRequest(const HttpRequest& request)
 	if (!isMethodValid(request.getMethod()))
 		return(createErrorResponse(STATUS_NOT_IMPLEMENTED, request));
 	if (request.getMethod() == "GET")
-	{
 		statusCode = handleGet(request);
-	}
+	else if (request.getMethod() == "POST")
+		statusCode = handlePost(request);
+	else if (request.getMethod() == "DELETE")
+		statusCode = handleDelete(request);
+	else
+		return (createErrorResponse(STATUS_NOT_IMPLEMENTED, request));
+	if (statusCode > STATUS_NO_CONTENT)
+		return (createErrorResponse(statusCode, request));
 	_response.setHttpVersion(request.getHttpVersion());
 	_response.setStatusCode(statusCode);
 	_response.setReasonPhrase(getReasonPhraseFromCode(statusCode));
-	_response.addHeader(PairString("Content-Type", "text/html"));
 	setConnectionHeaders(request, statusCode);
 	return (_response);
 }
@@ -212,6 +273,8 @@ std::string getHttpVersionForResponse(const std::string& unparsedBuffer)
 
 void HttpHandler::setErrorBody(eStatusCode statusCode)
 {
+	setContentTypeHeader("text/html");
+
 	const std::map<std::uint16_t, std::filesystem::path>& pages = _config.getErrorPages();
 	const auto page =
 		pages.find(static_cast<std::uint16_t>(statusCode));
@@ -227,7 +290,6 @@ void HttpHandler::setErrorBody(eStatusCode statusCode)
 	std::ifstream pageFile(pagePath);
 	if (!pageFile)
 	{
-		std::cerr << "HttpHandler::setErrorBody std::ifstream fail" ;
 		_response.setBody("<!-- error 500 -->");
 		return ;
 	}

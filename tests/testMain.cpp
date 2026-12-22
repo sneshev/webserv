@@ -29,6 +29,8 @@ int main()
 	try
 	{
 		testGetHandler();
+		testPostHandler();
+		testDeleteHandler();
 		testErrorHandler1();
 	}
 	catch (const std::exception& error)
