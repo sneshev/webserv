@@ -457,7 +457,7 @@ void Builder::setEndpoint(const Directive& dir, ServerConfigData& serverData) {
 	if (separator == 0)
 		throw(SemanticError(badArg(dir.name, dir.line, dir.column)));
 	else if (separator == std::string::npos) {
-		rawHost = "";
+		rawHost = "0.0.0.0";
 		rawPort = arg;
 	} else {
 		rawHost = arg.substr(0, separator);
