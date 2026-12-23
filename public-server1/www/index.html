@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>webserv 1</title>
+	<link rel="stylesheet" href="css/default-style.css">
+	<script src="https://kit.fontawesome.com/c916b080f1.js" crossorigin="anonymous"></script>
+
+</head>
+<body>
+	<!-- home button -->
+	<a href="/index.html" id="home-anchor" style="transform: scale(2);">
+		<i class="fa-solid fa-house" id="home-button"></i>
+	</a>
+
+	<h1>Hello and welcome to webserv!</h1>
+
+
+
+	<!--  -->
+	<div class="box">
+		<h2 class="box-title">Title</h2>
+		<p class="box-description">Description</p>
+	</div>
+
+	<!-- HTTP Routing -->
+	<div class="box">
+		<h2 class="box-title">HTTP Routing</h2>
+		<p class="box-description">Description</p>
+
+		<a id="route" class="at-bottom" href="/old" target="_blank" >
+			/old
+		</a>
+	</div>
+
+	<!-- CGI -->
+	<div class="box">
+		<h2 class="box-title">CGI</h2>
+		<p class="box-description">Description</p>
+	</div>
+
+	<!-- POST -->
+	<div class="box">
+		<h2 class="box-title">Upload a file</h2>
+		<p class="box-description">You can upload various types of files and view them in "/uploads".<br>This uses the <code>POST</code> method</p>
+		<div id="upload-form">
+			<input id="upload-file" type="file" required>
+			<button onclick="uploadFile()">
+				Upload file
+			</button>
+			<p id="server-response-upload" style="font-style: italic;"></p>
+			<script src="js/uploadFile.js" defer></script>
+		</div>
+		
+		<a id="view-uploads" class="at-bottom" href="../assets/uploads/" target="_blank" >
+			view uploads
+		</a>
+	</div>
+
+	<!-- DELETE -->
+	<div class="box">
+		<h2 class="box-title">Delete a file</h2>
+		<p class="box-description">Delete a file from "/uploads".<br>Uses the <code>DELETE</code> method</p>
+		<div id="delete-form">
+			<input id="file-name" type="text" name="filename" placeholder="example.png" required>
+			<button onclick="deleteFile()">
+				Delete file
+			</button>
+			<p id="server-response-delete" style="font-style: italic;"></p>
+			<script src="js/deleteFile.js" defer></script>
+		</div>
+
+		<a id="view-uploads" class="at-bottom" href="../assets/uploads/" target="_blank">
+			view uploads
+		</a>
+	</div>
+
+
+	<!-- go to second server -->
+	<div class="box">
+		<h2 class="box-title">Switch server</h2>
+		<p class="box-description">Go to the second server listening on port 8081</p>
+		<a id="switch-port" class="at-bottom" href="https://127.0.0.1:8081" target="_blank">
+			switch to port 8081
+		</a>
+	</div>
+
+
+</body>
+</html>
+

@@ -1,3 +1,20 @@
+html {
+    min-height: 100%;
+    margin: 0;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+
+    background-image: url("../../assets/images/42_background_2.png");
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+
 #home-button {
 	transform: scale(2);
 	margin: 10px;
@@ -15,7 +32,7 @@
 
 .box {
 	min-width: 300px;
-	min-height: 300px;
+	min-height: 250px;
 
 	margin: 15px;
 	padding: 10px;
@@ -33,6 +50,7 @@
 }
 
 .box-description {
+	line-height: 1.5;
 }
 
 @keyframes get-bigger-home {
