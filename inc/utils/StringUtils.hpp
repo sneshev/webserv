@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/11/25 14:52:00 by yaepark       #+#    #+#                 */
-/*   Updated: 2026/12/18 13:25:46 by yaepark       ########   odam.nl         */
+/*   Updated: 2026/12/23 14:59:49 by yaepark       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -45,5 +45,7 @@ std::string removeSuffix(const std::string& str, const std::string& suffix);
 
 bool isCharInString(char c, const std::string& str);
 bool hexStrToDec(const std::string& hexStr, unsigned long& dec);
+
+
 
 #endif

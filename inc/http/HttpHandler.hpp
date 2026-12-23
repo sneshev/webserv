@@ -28,8 +28,16 @@ class HttpHandler
 	const ServerConfig& _config;
 	HttpResponse _response;
 
-	const HttpResponse& createErrorResponse(int statusCode, const HttpRequest& request);
-	void setErrorBody(int statusCode);
+	eStatusCode handleGet(const HttpRequest& request);
+	eStatusCode handlePost(const HttpRequest& request);
+	eStatusCode handleDelete(const HttpRequest& request);
+	eStatusCode handleCGI(const HttpRequest& request);
+
+	const HttpResponse& createErrorResponse(eStatusCode statusCode, const HttpRequest& request);
+	void setConnectionHeaders(const HttpRequest& request, eStatusCode statusCode);
+	void setErrorBody(eStatusCode statusCode);
+	void setContentTypeHeader(const std::string& type);
+
 	public:
 	HttpHandler(const ServerConfig& config);
 	~HttpHandler();
@@ -39,6 +47,6 @@ class HttpHandler
 		are consistent,  builds the response, and saves response to _response */
 	const HttpResponse& handleRequest(const HttpRequest& request);
 
-	const HttpResponse& createErrorResponse(int statusCode, const std::string& unparsedBuffer);
+	const HttpResponse& createErrorResponse(eStatusCode statusCode, const std::string& unparsedBuffer);
 };
 #endif

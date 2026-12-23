@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HttpRequestParser.hpp                              :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/11/24 12:08:09 by yaepark       #+#    #+#                 */
-/*   Updated: 2026/12/18 16:16:00 by yaepark       ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HttpRequestParser.hpp                              :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/11/24 12:08:09 by yaepark           #+#    #+#             */
+/*   Updated: 2026/12/21 14:14:59 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -41,7 +41,7 @@ class HttpRequestParser
 	std::string _unparsedBuffer; //all unparsed bytes
 	std::string _requestBuffer; //buffer of one complete request
 	HttpRequest _parsedRequest;//object containing the parsed _requestBuffer
-	int _errorStatusCode = 0;//0 for no error, and a non-zero status code if there is a parsing error
+	eStatusCode _errorStatusCode = STATUS_DEFAULT;//0 for no error, and a non-zero status code if there is a parsing error
 
 	void resetParserState();
 	void saveRequestBuffer(size_t parsedBytes);
@@ -88,7 +88,7 @@ class HttpRequestParser
 	const std::string& getUnparsedBuffer() const;
 	const std::string& getRequestBuffer() const;
 	const HttpRequest& getParsedRequest() const;
-	int getErrorStatusCode() const;
+	eStatusCode getErrorStatusCode() const;
 };
 
 #endif
