@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/12/03 17:59:20 by yaepark       #+#    #+#                 */
-/*   Updated: 2026/12/23 15:02:03 by yaepark       ########   odam.nl         */
+/*   Updated: 2026/12/23 16:12:38 by yaepark       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -185,78 +185,6 @@ eStatusCode HttpHandler::handleGet(const HttpRequest& request)
 	setContentTypeHeader(getContentType(result.path));
 	return (STATUS_OK);
 }
-
-// void addHeadersToEnvVariable(std::vector<std::string>& env, const HttpRequest& request)
-// {
-// 	const VectorPairString& contentType = request.searchHeaders("Content-Type");
-// 	if (contentType.size() > 0)
-// 		env.push_back("CONTENT_TYPE=" + contentType.at(0).second);
-
-// 	if (!request.getBody().empty())
-// 	{
-// 		size_t bodyLen = request.getBody().size();
-// 		env.push_back("CONTENT_LENGTH=" + bodyLen);
-// 	}
-
-// 	std::vector<std::string> skip =
-// 	{
-// 		"Content-Type",
-// 		"Content-Length",
-// 		"Transfer-Ecoding"
-// 		"Connection",
-// 		"Keep-Alive",
-// 		"TE",
-// 		"Trailer",
-// 		"Upgrade",
-// 		"Proxy-Authorization"
-// 		"Proxy-Authenticate"
-// 	};
-
-// 	const VectorPairString& connection = request.searchHeaders("Connection");
-// 	for (const auto& c : connection)
-// 	{
-// 		if (isEqualIgnoreCase(c.second, "keep-alive"))
-// 			continue;
-// 		if (isEqualIgnoreCase(c.second, "kill"))
-// 			continue;
-// 		if (c.second.find(",") == std::string::npos)
-// 			skip.push_back(c.second);
-// 		else
-// 		{
-
-// 		}
-// 	}
-
-// 	const VectorPairString& headers = request.getAllHeaders();
-// 	for (const auto& h: headers)
-// 	{
-// 		if (std::find(skip.begin(), skip.end(), h.first) == skip.end())
-// 			continue;
-// 		std::string var("HTTP_" + toUpperCaseStr(h.first) + "=");
-// 		var += toUpperCaseStr(h.second);
-// 		std::replace(var.begin(), var.end(), '-', '_');
-// 		env.push_back(var);
-// 	}
-
-// }
-
-// std::vector<std::string> buildCgiEnv(const HttpRequest& request, Router::RouterResult result)
-// {
-// 	std::vector<std::string> env;
-
-// 	env.push_back("REQUEST_METHOD=" + request.getMethod());
-// 	env.push_back("QUERY_STRING=" + request.getQuery());
-// 	env.push_back("SCRIPT_NAME=" + request.getPath()); //uri path
-// 	env.push_back("SCRIPT_FILENAME=" + result.path.string()); //resolved script path
-// 	env.push_back("SERVER_PROTOCOL=" + request.getHttpVersion());
-// 	addHeadersToEnvVariable(env, request);
-
-// 	// env.push_back("GATEWAY_INTERFACE=" + "CGI/1.1");
-// 	// env.push_back("SERVER_NAME=" + ); //server hostname
-// 	// env.push_back("SERVER_PORT=" + ); //server listening port
-// 	// env.push_back("REMOTE_ADDR=" + ); //client ip
-// 	return (env);
-// }
 
 eStatusCode HttpHandler::handlePost(const HttpRequest& request)
 {
