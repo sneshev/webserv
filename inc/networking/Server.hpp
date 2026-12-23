@@ -4,6 +4,13 @@
 #include "ClientManager.hpp"
 #include "EpollManager.hpp"
 
+#include <exception>
+#include <iostream>
+
+// FOR SIGNALS
+#include <csignal>
+static volatile std::sig_atomic_t sigint = 0;
+
 
 class Server
 {
@@ -19,6 +26,11 @@ class Server
 
 		void	run();
 
+		class ServerHasNoListenersException :std::exception
+		{
+			public:
+				virtual const char* what() const noexcept;
+		};
 		// TEMP
 		// void	printListeners() const;
 
@@ -30,5 +42,5 @@ class Server
 		bool	handleEpollout(int fd);
 		void	handleListenerEvent(const epoll_event& event);
 		void	handleClientEvent(const epoll_event& event);
-		bool	handleEvents(const EpollResult& epollResult);
+		void	handleEvents(const EpollResult& epollResult);
 };
