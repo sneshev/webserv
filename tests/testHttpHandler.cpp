@@ -5,10 +5,12 @@
 #include "http/HttpHandler.hpp"
 #include "http/HttpRequestParser.hpp"
 #include <cassert>
-#include <chrono>
+#include <cerrno>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <system_error>
 
 static const ServerConfig& testServerConfig()
 {
@@ -16,6 +18,30 @@ static const ServerConfig& testServerConfig()
 		getServerConfigurations(PROJECT_DIR "/config/example.conf");
 	assert(servers.size() == 1);
 	return (servers.front());
+}
+
+static std::string readTestFile(const std::filesystem::path& path)
+{
+	std::ifstream file(path, std::ios::binary);
+	assert(file.is_open());
+	return (std::string(std::istreambuf_iterator<char>(file),
+		std::istreambuf_iterator<char>()));
+}
+
+static std::filesystem::path createUploadTestDirectory(const ServerConfig& config)
+{
+	for (const LocationConfig& location : config.getLocations())
+	{
+		if (location.getPath() != "/uploads")
+			continue;
+		const std::string pattern = (location.getRoot() / "handler-test-XXXXXX").string();
+		std::vector<char> path(pattern.begin(), pattern.end());
+		path.push_back('\0');
+		if (mkdtemp(path.data()) == nullptr)
+			throw std::system_error(errno, std::generic_category(), "mkdtemp");
+		return (std::filesystem::path(path.data()));
+	}
+	throw std::runtime_error("Missing /uploads test location");
 }
 
 void testGetHandler(void)
@@ -34,10 +60,7 @@ void testGetHandler(void)
 	assert(parser.getParsedRequest().searchHeaders("User-Agent").size() == 1);
 	assert(parser.getParsedRequest().searchHeaders("User-Agent")[0].second == "test-client");
 
-	std::ifstream page(std::filesystem::path(PROJECT_DIR) / "www/index.html", std::ios::binary);
-	assert(page.is_open());
-	const std::string expectedBody((std::istreambuf_iterator<char>(page)),
-		std::istreambuf_iterator<char>());
+	const std::string expectedBody = readTestFile(config.getRoot() / "index.html");
 	assert(!expectedBody.empty());
 	HttpResponse response = handler.handleRequest(parser.getParsedRequest());
 	const std::string serializedResponse = response.serialize();
@@ -53,9 +76,9 @@ void testPostHandler(void)
 {
 	const ServerConfig& config = testServerConfig();
 	HttpHandler handler(config);
-	const std::string uploadUri = "/uploads/post_test.txt";
-	const std::filesystem::path uploadedFile =
-		std::filesystem::path(PROJECT_DIR) / "www" / uploadUri.substr(1);
+	const std::filesystem::path directory = createUploadTestDirectory(config);
+	const std::string uploadUri = "/uploads/" + directory.filename().string() + "/post_test.txt";
+	const std::filesystem::path uploadedFile = directory / "post_test.txt";
 
 	const std::string rawRequest =
 		"POST " + uploadUri + " HTTP/1.1\r\n"
@@ -83,6 +106,7 @@ void testPostHandler(void)
 	assert(uploadedBody == "Hello World");
 	uploadedPage.close();
 	assert(std::filesystem::remove(uploadedFile));
+	assert(std::filesystem::remove(directory));
 	std::cout << uploadedFile << "was removed.\n";
 	std::cout << "HttpHandler POST test passed.\n\n" << std::endl;
 }
@@ -91,9 +115,9 @@ void testDeleteHandler(void)
 {
 	const ServerConfig& config = testServerConfig();
 	HttpHandler handler(config);
-	const std::string deleteUri = "/uploads/delete_test.txt";
-	const std::filesystem::path deletedFile =
-		std::filesystem::path(PROJECT_DIR) / "www" / deleteUri.substr(1);
+	const std::filesystem::path directory = createUploadTestDirectory(config);
+	const std::string deleteUri = "/uploads/" + directory.filename().string() + "/delete_test.txt";
+	const std::filesystem::path deletedFile = directory / "delete_test.txt";
 	{
 		std::ofstream testFile(deletedFile);
 		assert(testFile.is_open());
@@ -119,6 +143,7 @@ void testDeleteHandler(void)
 	assert(response.searchHeaders("Location").empty());
 	assert(serializedResponse.find("Content-Length: 0\r\n") != std::string::npos);
 	assert(!std::filesystem::exists(deletedFile));
+	assert(std::filesystem::remove(directory));
 	std::cout << "HttpHandler DELETE test passed.\n\n" << std::endl;
 }
 
@@ -139,14 +164,14 @@ void testErrorHandler1(void)
 	assert(response.getStatusCode() == STATUS_BAD_REQUEST);
 	assert(response.getHttpVersion() == "HTTP/1.1");
 	assert(response.getReasonPhrase() == "BAD REQUEST");
-	assert(response.getBody() == "<!-- error 400 -->\n");
+	assert(response.getBody() == readTestFile(config.getErrorPages().at(400)));
 	assert(!response.serialize().empty());
 	const std::string serializedResponse = response.serialize();
 	std::cout << "Error response:\n" << serializedResponse << std::endl;
 
 	response = handler.createErrorResponse(STATUS_NOT_FOUND, invalidRequest);
 	assert(response.getStatusCode() == STATUS_NOT_FOUND);
-	assert(response.getBody() == "<!-- error 404 -->");
+	assert(response.getBody() == readTestFile(config.getErrorPages().at(404)));
 	assert(!response.serialize().empty());
 	std::cout << "HttpHandler error handling tests passed.\n\n" << std::endl;
 }
