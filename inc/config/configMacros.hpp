@@ -18,6 +18,6 @@ inline constexpr std::array<std::string_view, 3> ALLOWED_METHODS = {"GET", "POST
 	constexpr const char* BRR_Cyan    = "\033[36m";
 	constexpr const char* BRR_Green   = "\033[32m";
 	constexpr const char* BRR_Red     = "\033[31m";
-	// constexpr const char* BRR_Yellow  = "\033[33m";
+	constexpr const char* BRR_Yellow  = "\033[33m";
 	constexpr const char* BRR_Magenta = "\033[35m";
 #endif 

@@ -19,7 +19,7 @@ void	Listener::printListener(const std::string& message) const
 		NI_NUMERICHOST | NI_NUMERICSERV
 	);
 
-	std::cout << message << ":\n";
+	std::cout << BRR_Green << message << ":\n" << BRR_Reset;
 	const char *family = address.ss_family == AF_INET ? "IPv4" : "IPv6";
 	std::cout << family << " " << host << " " << service << ", fd " << fd << "\n\n";
 }

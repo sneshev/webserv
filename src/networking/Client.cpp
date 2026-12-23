@@ -18,16 +18,13 @@ void	Client::handleRead()
 	}
 	if (result == PARSE_ERROR) {
 		createErrorResponse();
-		std::cout << "\n=created error response=\n";
-		std::cout << _httpResponse.back() << "\n";
+		std::cout << BRR_Blue << "\n=created error response\n" << BRR_Reset;
 	}
 	if(result == PARSE_SUCCESS) {
 		createRequest();
-		std::cout << "\n=succesfull request with body:=\n";
-		std::cout << _httpRequest.back().getBody() << "\n";
+		std::cout << BRR_Blue << "\n=succesfully created request\n" << BRR_Reset;
 		createResponse();
-		std::cout << "\n=created response=\n";
-		std::cout << _httpResponse.back() << "\n";
+		std::cout << BRR_Blue << "\n=created response\n" << BRR_Reset;
 	}
 }
 
@@ -84,11 +81,11 @@ void	Client::createResponse()
 	std::string		serializedResponse;
 
 	response = handler.handleRequest(_httpRequest.front());
+		
 	serializedResponse = response.serialize();
-
+	
 	_httpResponse.push_back(serializedResponse);
 	_httpRequest.pop_front();
-
 }
 
 void	Client::createErrorResponse()
@@ -100,7 +97,7 @@ void	Client::createErrorResponse()
 
 	errorResponse = handler.createErrorResponse(p.getErrorStatusCode(), p.getUnparsedBuffer());
 	serializedErrorResponse = errorResponse.serialize();
-
+	
 	_httpResponse.push_back(serializedErrorResponse);
 }
 

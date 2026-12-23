@@ -49,12 +49,12 @@ void	Server::resumeListeners()
 
 void	Server::handleListenerEvent(const epoll_event& event)
 {
-	std::cout << BRR_Green << "\n=received epollin from listener=\n" << BRR_Reset;
+	std::cout << BRR_Yellow << "\n=received epollin from listener=\n" << BRR_Reset;
 	int fd = event.data.fd;
 
 	if (event.events & EPOLLERR)
 	{
-		std::cerr << "\n=received epollerror from listener=\n";
+		std::cerr << BRR_Yellow << "\n=received epollerror from listener=\n" << BRR_Reset;
 		_listenerManager.handleListenerDown(fd);
 		if (_listenerManager.getListenerCount() == 0)
 			throw ServerHasNoListenersException();
@@ -76,7 +76,7 @@ void	Server::handleListenerEvent(const epoll_event& event)
 
 bool	Server::handleEpollin(int fd)
 {
-	std::cout << "\n=received epollin=\n";
+	std::cout << BRR_Yellow << "\n=received epollin=\n" << BRR_Reset;
 	try 
 	{
 		_clientManager.handleClientRead(fd);
@@ -101,14 +101,14 @@ bool	Server::handleEpollin(int fd)
 
 bool	Server::handleEpollout(int fd)
 {
-	std::cout << "\n=received epollout=\n";
+	std::cout << BRR_Yellow << "\n=received epollout=\n" << BRR_Reset;
 	try
 	{
 		_clientManager.handleClientSend(fd);
 	}
 	catch (const Client::ClientDisconnectException& e)
 	{
-		std::cout << "\n-Received a client disconnect-\n";
+		std::cout << BRR_Yellow << "\n-Received a client disconnect-\n" << BRR_Reset;
 		_clientManager.handleClientDown(fd);
 		if (_listenersPaused)
 			resumeListeners();
@@ -137,7 +137,7 @@ void	Server::handleClientEvent(const epoll_event& event)
 	}
 	if (event.events & EPOLLHUP || event.events & EPOLLERR)
 	{
-		std::cerr << "\n=received a client disconnect/error=\n";
+		std::cerr << BRR_Yellow << "\n=received a client disconnect/error=\n" << BRR_Reset;
 		_clientManager.handleClientDown(fd);
 		if (_listenersPaused)
 			resumeListeners();
