@@ -64,7 +64,7 @@ void testGetHandler(void)
 	assert(!expectedBody.empty());
 	HttpResponse response = handler.handleRequest(parser.getParsedRequest());
 	const std::string serializedResponse = response.serialize();
-	std::cout << "GET response:\n" << serializedResponse << std::endl;
+	// std::cout << "GET response:\n" << serializedResponse << std::endl;
 	assert(response.getStatusCode() == STATUS_OK);
 	assert(response.getHttpVersion() == "HTTP/1.1");
 	assert(response.getBody() == expectedBody);
@@ -91,7 +91,7 @@ void testPostHandler(void)
 	assert(parser.parseRequest() == PARSE_SUCCESS);
 	HttpResponse response = handler.handleRequest(parser.getParsedRequest());
 	const std::string serializedResponse = response.serialize();
-	std::cout << "Post response:\n" << serializedResponse << std::endl;
+	// std::cout << "Post response:\n" << serializedResponse << std::endl;
 	assert(response.getStatusCode() == STATUS_CREATED);
 	assert(response.getHttpVersion() == "HTTP/1.1");
 	assert(response.searchHeaders("Location").size() == 1);
@@ -105,6 +105,7 @@ void testPostHandler(void)
 		std::istreambuf_iterator<char>());
 	assert(uploadedBody == "Hello World");
 	uploadedPage.close();
+	std::cout << uploadedFile << "was posted.\n";
 	assert(std::filesystem::remove(uploadedFile));
 	assert(std::filesystem::remove(directory));
 	std::cout << uploadedFile << "was removed.\n";
@@ -123,7 +124,7 @@ void testDeleteHandler(void)
 		assert(testFile.is_open());
 		testFile << "delete me";
 		assert(testFile.good());
-		std::cout << "Created test file: " << deletedFile << std::endl;
+		std::cout << deletedFile << " was created.\n";
 	}
 
 	const std::string rawRequest =
@@ -135,7 +136,7 @@ void testDeleteHandler(void)
 	assert(parser.parseRequest() == PARSE_SUCCESS);
 	HttpResponse response = handler.handleRequest(parser.getParsedRequest());
 	const std::string serializedResponse = response.serialize();
-	std::cout << "DELETE response:\n" << serializedResponse << std::endl;
+	// std::cout << "DELETE response:\n" << serializedResponse << std::endl;
 	assert(response.getStatusCode() == STATUS_NO_CONTENT);
 	assert(response.getHttpVersion() == "HTTP/1.1");
 	assert(response.getReasonPhrase() == "NO CONTENT");
@@ -144,6 +145,7 @@ void testDeleteHandler(void)
 	assert(serializedResponse.find("Content-Length: 0\r\n") != std::string::npos);
 	assert(!std::filesystem::exists(deletedFile));
 	assert(std::filesystem::remove(directory));
+	std::cout << deletedFile << "was removed.\n";
 	std::cout << "HttpHandler DELETE test passed.\n\n" << std::endl;
 }
 
@@ -167,7 +169,7 @@ void testErrorHandler1(void)
 	assert(response.getBody() == readTestFile(config.getErrorPages().at(400)));
 	assert(!response.serialize().empty());
 	const std::string serializedResponse = response.serialize();
-	std::cout << "Error response:\n" << serializedResponse << std::endl;
+	// std::cout << "Error response:\n" << serializedResponse << std::endl;
 
 	response = handler.createErrorResponse(STATUS_NOT_FOUND, invalidRequest);
 	assert(response.getStatusCode() == STATUS_NOT_FOUND);

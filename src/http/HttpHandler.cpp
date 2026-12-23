@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/12/03 17:59:20 by yaepark       #+#    #+#                 */
-/*   Updated: 2026/12/23 16:12:38 by yaepark       ########   odam.nl         */
+/*   Updated: 2026/12/23 17:28:22 by yaepark       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -150,6 +150,12 @@ std::string getContentType(const std::string& fileName)
 		return ("text/plain");
 	if (isEqualIgnoreCase(extension, "png"))
 		return ("image/png");
+	if (isEqualIgnoreCase(extension, "css"))
+		return ("text/css");
+	if (isEqualIgnoreCase(extension, "js"))
+		return ("application/javascript");
+	if (isEqualIgnoreCase(extension, "json"))
+		return ("application/json");
 	return ("application/octet-stream");
 }
 void HttpHandler::setConnectionHeaders(const HttpRequest& request, eStatusCode statusCode)
