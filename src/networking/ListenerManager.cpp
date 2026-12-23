@@ -47,7 +47,6 @@ void	ListenerManager::listenSocket(Listener& listener)
 void	ListenerManager::createListener(const addrinfo* ai, const ServerConfig& serverConfig)
 {
 	Listener listener(ai, serverConfig);
-	listener.printListener("Attempting to set up listener");
 
 	createSocket(listener);
 	bindSocket(listener);
