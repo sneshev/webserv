@@ -31,6 +31,7 @@ class HttpHandler
 	eStatusCode handleGet(const HttpRequest& request);
 	eStatusCode handlePost(const HttpRequest& request);
 	eStatusCode handleDelete(const HttpRequest& request);
+	eStatusCode handleCGI(const HttpRequest& request);
 
 	const HttpResponse& createErrorResponse(eStatusCode statusCode, const HttpRequest& request);
 	void setConnectionHeaders(const HttpRequest& request, eStatusCode statusCode);
