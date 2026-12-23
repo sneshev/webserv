@@ -158,6 +158,7 @@ void	Server::handleEvents(const EpollResult& epollResult)
 	}
 }
 
+static volatile std::sig_atomic_t sigint = 0;
 static void handleSigint(int)
 {
 	sigint = 1;
@@ -173,7 +174,7 @@ void	Server::run()
 		if (epollResult.readyEvents == ERROR)
 		{
 			if (errno == EINTR)
-				break ;
+				return;
 			throw std::runtime_error(strerror(errno));
 		}
 
@@ -184,7 +185,7 @@ void	Server::run()
 		catch(const ServerHasNoListenersException& e)
 		{
 			std::cerr << e.what() << '\n';
-			break;
+			return;
 		}
 	}
 }

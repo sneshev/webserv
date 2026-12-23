@@ -6,10 +6,7 @@
 
 #include <exception>
 #include <iostream>
-
-// FOR SIGNALS
 #include <csignal>
-static volatile std::sig_atomic_t sigint = 0;
 
 
 class Server
