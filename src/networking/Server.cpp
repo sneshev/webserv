@@ -1,4 +1,5 @@
 #include "Server.hpp"
+#include "configMacros.hpp"
 
 Server::Server(const std::vector<ServerConfig>& serverConfigs)
 : _listenerManager(serverConfigs)
@@ -48,7 +49,7 @@ void	Server::resumeListeners()
 
 void	Server::handleListenerEvent(const epoll_event& event)
 {
-	std::cout << "\n=received epollin from listener=\n";
+	std::cout << BRR_Green << "\n=received epollin from listener=\n" << BRR_Reset;
 	int fd = event.data.fd;
 
 	if (event.events & EPOLLERR)
@@ -82,7 +83,7 @@ bool	Server::handleEpollin(int fd)
 	}
 	catch (const Client::ClientDisconnectException& e)
 	{
-		std::cout << "\n-Received a client disconnect-\n";
+		std::cout << BRR_Red << "\n-Received a client disconnect-\n" << BRR_Reset;
 		_clientManager.handleClientDown(fd);
 		if (_listenersPaused)
 			resumeListeners();
@@ -158,6 +159,7 @@ void	Server::handleEvents(const EpollResult& epollResult)
 	}
 }
 
+static volatile std::sig_atomic_t sigint = 0;
 static void handleSigint(int)
 {
 	sigint = 1;
@@ -167,13 +169,16 @@ void	Server::run()
 	EpollResult epollResult;
 	std::signal(SIGINT, handleSigint);
 
-	while (1)
+	while (!sigint)
 	{
 		epollResult = _epollManager.waitForEvents();
 		if (epollResult.readyEvents == ERROR)
 		{
 			if (errno == EINTR)
-				break ;
+			{
+				std::cout << "errno returned eintr\n";
+				return;
+			}
 			throw std::runtime_error(strerror(errno));
 		}
 
@@ -184,7 +189,7 @@ void	Server::run()
 		catch(const ServerHasNoListenersException& e)
 		{
 			std::cerr << e.what() << '\n';
-			break;
+			return;
 		}
 	}
 }

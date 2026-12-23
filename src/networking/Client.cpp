@@ -23,7 +23,7 @@ void	Client::handleRead()
 	}
 	if(result == PARSE_SUCCESS) {
 		createRequest();
-		std::cout << "\n=succesfull request=\n";
+		std::cout << "\n=succesfull request with body:=\n";
 		std::cout << _httpRequest.back().getBody() << "\n";
 		createResponse();
 		std::cout << "\n=created response=\n";
@@ -49,7 +49,7 @@ void	Client::receiveData()
 		throw ClientDisconnectException();
 
 	_httpParser.appendUnparsedBuffer(std::string(buf, byteCount));
-	std::cout << "\nData just received:\n" << _httpParser.getUnparsedBuffer() << "\n";
+	std::cout << "\nJust received data\n";
 }
 
 void	Client::sendData()
@@ -60,7 +60,7 @@ void	Client::sendData()
 	if (!byteCount || byteCount == ERROR)
 		throw ClientDisconnectException();
 
-	std::cout << "Data just sent:\n" << response << "\n";
+	std::cout << "Data just sent\n" << "\n";
 	response = response.substr(byteCount);
 	if (response.empty())
 	{

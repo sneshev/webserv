@@ -35,8 +35,6 @@ EpollResult EpollManager::waitForEvents()
 	EpollResult epollResult;
 
 	epollResult.readyEvents = epoll_wait(_epollFd, epollResult.events, MAX_EVENTS, -1);
-	if (epollResult.readyEvents == ERROR)
-		throw std::runtime_error(strerror(errno));
 
 	return epollResult;
 }
