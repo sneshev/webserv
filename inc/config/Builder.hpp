@@ -41,7 +41,7 @@ class Builder {
 
 		// Set server directives
 		void	setEndpoint(const Directive& dir, ServerConfigData& serverData);
-		void	setErrorPage(const Directive& dir, const CommonConfigData& commonData, ServerConfigData& serverData) const;
+		void	setErrorPage(const Directive& dir, ServerConfigData& serverData) const;
 		void	setClientMaxBodySize(const Directive& dir, ServerConfigData& serverData) const;
 
 		// Set location  directives

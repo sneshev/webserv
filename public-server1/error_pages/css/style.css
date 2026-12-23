@@ -1,0 +1,48 @@
+html {
+    min-height: 100%;
+    margin: 0;
+}
+
+body {
+	background-image: url(../../assets/images/42_background_2.png);
+	background-position: center;
+	background-size: cover; 
+	background-repeat: no-repeat;
+}
+
+#home-button {
+	transform: scale(2);
+	margin: 10px;
+	position: sticky;
+	top: 15px;
+}
+
+#home-button:hover {
+	animation: get-bigger-home 5s;
+}
+
+#home-anchor:any-link {
+	color: black;
+}
+
+@keyframes get-bigger-home {
+	10% { transform:  scale(2.5);}
+	70% { transform:  scale(2.5);}
+}
+
+.box {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	align-content: center;
+	flex-direction: column;
+	
+}
+
+.error_code {
+	transform: scale(2);
+}
+
+.error_description {
+	transform: scale(1.5);
+}

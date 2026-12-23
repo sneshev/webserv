@@ -483,7 +483,7 @@ void Builder::setEndpoint(const Directive& dir, ServerConfigData& serverData) {
 	serverData.endpoints.emplace_back(ep);
 }
 
-void Builder::setErrorPage(const Directive& dir, const CommonConfigData& commonData, ServerConfigData& serverData) const {
+void Builder::setErrorPage(const Directive& dir, ServerConfigData& serverData) const {
 	if (dir.args.size() == 1)
 		throw (SemanticError(badArgCount(dir.name, "> 2", dir.line, dir.column)));
 	std::vector<std::string> args = dir.args;
@@ -492,7 +492,7 @@ void Builder::setErrorPage(const Directive& dir, const CommonConfigData& commonD
 	std::vector<std::string>::iterator errorFileIter = args.begin() + args.size() - 1;
 	std::string errorFileName = makePath(dir, *errorFileIter);
 	try {
-		path = getAbsolutePath(errorFileName, commonData.root);
+		path = getAbsolutePath(errorFileName, PROJECT_DIR);
 	} catch(const std::exception& e) {
 		throw(SemanticError(badArg(errorFileName, dir.name, dir.line, dir.column)));
 	}
@@ -709,7 +709,7 @@ void Builder::addServerSecondaryDirectives(const ParseNode& node, CommonConfigDa
 			}
 
 			case DirectiveType::ErrorPage: {
-				setErrorPage(dir, commonData, serverData);
+				setErrorPage(dir, serverData);
 				break;
 			}
 
