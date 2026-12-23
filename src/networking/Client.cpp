@@ -13,17 +13,21 @@ void	Client::handleRead()
 
 	eParseResult result = _httpParser.parseRequest();
 	if (result == PARSE_INCOMPLETE) {
-		std::cout << "\n==PARSE INCOMPLETE==\n";
+		std::cout << "\n=parse incomplete=\n";
 		return;
 	}
 	if (result == PARSE_ERROR) {
 		createErrorResponse();
-		std::cout << "\n==CREATED ERROR RESPONSE==\n";
+		std::cout << "\n=created error response=\n";
+		std::cout << _httpResponse.back() << "\n";
 	}
 	if(result == PARSE_SUCCESS) {
 		createRequest();
+		std::cout << "\n=succesfull request=\n";
+		std::cout << _httpRequest.back().getBody() << "\n";
 		createResponse();
-		std::cout << "\n==CREATED RESPONSE==\n";
+		std::cout << "\n=created response=\n";
+		std::cout << _httpResponse.back() << "\n";
 	}
 }
 
@@ -45,25 +49,24 @@ void	Client::receiveData()
 		throw ClientDisconnectException();
 
 	_httpParser.appendUnparsedBuffer(std::string(buf, byteCount));
+	std::cout << "\nData just received:\n" << _httpParser.getUnparsedBuffer() << "\n";
 }
 
 void	Client::sendData()
 {
 	std::string& response = _httpResponse.front();
-	// response = "HTTP/1.1 200 OK\r\n"
-    // "Content-Type: text/plain\r\n"
-    // "Content-Length: 2\r\n"
-    // "Connection: close\r\n"
-    // "\r\n"
-    // "OK";
 
 	ssize_t byteCount = send(_fd, response.c_str(), response.size(), 0);
 	if (!byteCount || byteCount == ERROR)
 		throw ClientDisconnectException();
 
+	std::cout << "Data just sent:\n" << response << "\n";
 	response = response.substr(byteCount);
 	if (response.empty())
+	{
 		_httpResponse.pop_front();
+		std::cout << "\nFULL RESPONSE SENT\n";
+	}
 }
 
 void	Client::createRequest()

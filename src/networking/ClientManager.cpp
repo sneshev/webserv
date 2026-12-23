@@ -20,6 +20,7 @@ int	ClientManager::acceptClient(int fd, const ServerConfig& serverConfig)
 	Client client(clientFd, serverConfig);
 	_clients.emplace(clientFd, client);
 
+	std::cout << "accepted client with fd " << clientFd << "\n";
 	return clientFd;
 }
 
