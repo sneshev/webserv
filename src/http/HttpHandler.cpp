@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HttpHandler.cpp                                    :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/12/03 17:59:20 by yaepark       #+#    #+#                 */
-/*   Updated: 2026/12/23 17:28:22 by yaepark       ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HttpHandler.cpp                                    :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/12/03 17:59:20 by yaepark           #+#    #+#             */
+/*   Updated: 2026/12/24 16:27:56 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -174,14 +174,17 @@ void HttpHandler::setContentTypeHeader(const std::string& type)
 	_response.addHeader(PairString("Content-Type", type));
 }
 
+
 eStatusCode HttpHandler::handleGet(const HttpRequest& request)
 {
 	Router::RouterResult result = Router::resolveGetPath(request.getPath(), _config);
 	if (result.status != Router::ResolveStatus::Success)
 		return (convertStatusCode(result.status));
 
-	//check if CGI is configured
-
+	//if is CGI enabled
+		//send info to cgi handler
+		//turn cgi response to HttpResponse
+	//else
 	std::ifstream pageFile(result.path);
 	if (!pageFile)
 		return (STATUS_INTERNAL_SERVER_ERROR);
@@ -198,7 +201,7 @@ eStatusCode HttpHandler::handlePost(const HttpRequest& request)
 	//Is the Content-Type supported by your server? 415
 	//Does the body satisfy any application-specific requirements? 400
 	//Are there any restrictions on the uploaded file type or filename? 400
-
+	//handle content-type
 
 	Router::RouterResult result = Router::resolvePostPath(request.getPath(), _config);
 	if (result.status != Router::ResolveStatus::Success)
@@ -208,10 +211,10 @@ eStatusCode HttpHandler::handlePost(const HttpRequest& request)
 	if (request.getBody().size() > _config.getClientMaxBodySize())
 		return (STATUS_CONTENT_TOO_LARGE);
 
+
 	//if is CGI enabled
 		//send info to cgi handler
 		//turn cgi response to HttpResponse
-
 	//else
 	std::ofstream newFile(result.path);
 	if (!newFile.is_open())
