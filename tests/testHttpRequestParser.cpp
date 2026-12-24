@@ -33,7 +33,7 @@ static void passCase(const std::string& name)
 		std::cout << "  [ PASS ] " << name << std::endl;
 }
 
-static void expectError(const std::string& name, const std::string& raw, int status)
+static void expectError(const std::string& name, const std::string& raw, eStatusCode status)
 {
 	beginCase(name);
 	HttpRequestParser parser = makeParser(raw);
