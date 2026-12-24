@@ -23,8 +23,8 @@ class Client
 		HttpRequestParser			_httpParser;
 		std::deque<HttpRequest>		_httpRequest;
 		std::deque<std::string>		_httpResponse;
-		bool						_hasPendingResponse = false;
 		const ServerConfig&			_serverConfig;
+
 
 	public:
 		Client(int fd, const ServerConfig& config);

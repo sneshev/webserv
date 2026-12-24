@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HttpResponse.cpp                                   :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/12/01 12:45:49 by yaepark       #+#    #+#                 */
-/*   Updated: 2026/12/04 17:38:30 by yaepark       ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HttpResponse.cpp                                   :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/12/01 12:45:49 by yaepark           #+#    #+#             */
+/*   Updated: 2026/12/24 15:32:55 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -119,7 +119,7 @@ const std::string& HttpResponse::getHttpVersion() const
 	return (_httpVersion);
 }
 
-int HttpResponse::getStatusCode() const
+eStatusCode HttpResponse::getStatusCode() const
 {
 	return (_statusCode);
 }
@@ -144,7 +144,7 @@ void HttpResponse::setHttpVersion(const std::string& version)
 	_serializedResponse.clear();
 	_httpVersion = toUpperCaseStr(version);
 }
-void HttpResponse::setStatusCode(int code)
+void HttpResponse::setStatusCode(eStatusCode code)
 {
 	_serializedResponse.clear();
 	_statusCode = code;
@@ -163,7 +163,7 @@ void HttpResponse::setBody(const std::string& body)
 void HttpResponse::clearResponse()
 {
 	_httpVersion.clear();
-	_statusCode = 0;
+	_statusCode = STATUS_DEFAULT;
 	_reasonPhrase.clear();
 	_headers.clear();
 	_body.clear();

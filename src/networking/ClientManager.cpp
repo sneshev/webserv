@@ -10,9 +10,6 @@ ClientManager::~ClientManager()
 
 int	ClientManager::acceptClient(int fd, const ServerConfig& serverConfig)
 {
-	if (_clients.size() == MAX_CLIENTS)
-		throw TooManyClientsException();
-
 	int clientFd = accept(fd, nullptr, nullptr);
 	if (clientFd == ERROR)
 		throw std::runtime_error(strerror(errno));
@@ -23,6 +20,7 @@ int	ClientManager::acceptClient(int fd, const ServerConfig& serverConfig)
 	Client client(clientFd, serverConfig);
 	_clients.emplace(clientFd, client);
 
+	std::cout << BRR_Green << "accepted client with fd " << clientFd << "\n" << BRR_Reset;
 	return clientFd;
 }
 
@@ -40,14 +38,9 @@ void	ClientManager::handleClientSend(int fd)
 
 void	ClientManager::handleClientDown(int fd)
 {
-	std::cout << "Closing client with fd " << fd << "\n";
+	std::cout << BRR_Red << "Closing client with fd " << fd << "\n" << BRR_Reset;
 	close(fd);
 	_clients.erase(fd);
-}
-
-const char* ClientManager::TooManyClientsException::what() const noexcept
-{
-	return "Too many clients";
 }
 
 bool	ClientManager::isClientMax() const

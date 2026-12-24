@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/01 14:45:59 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/15 14:47:34 by yaepark          ###   ########.fr       */
+/*   Updated: 2026/12/24 15:36:02 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -31,7 +31,7 @@ void testHttpResponse(void)
 			<< std::endl;
 
 	response.setHttpVersion("http/1.1");
-	response.setStatusCode(201);
+	response.setStatusCode(STATUS_CREATED);
 	response.setReasonPhrase("created");
 	response.addHeader(PairString("Content-Type", "text/plain"));
 	response.setBody("Hi");
@@ -81,7 +81,7 @@ void testHttpResponse(void)
 	assert(!response.isBuilt());
 	assert(response.serialize().empty());
 	assert(response.getHttpVersion().empty());
-	assert(response.getStatusCode() == 0);
+	assert(response.getStatusCode() == STATUS_DEFAULT);
 	assert(response.getReasonPhrase().empty());
 	assert(response.getAllHeaders().empty());
 	assert(response.getBody().empty());
@@ -90,13 +90,13 @@ void testHttpResponse(void)
 			<< "  [ RUN  ] required response fields determine validity" << std::endl;
 
 	HttpResponse invalid;
-	invalid.setStatusCode(200);
+	invalid.setStatusCode(STATUS_OK);
 	invalid.setReasonPhrase("OK");
 	assert(!invalid.isValid());
 	assert(invalid.serialize().empty());
 	invalid.setHttpVersion("HTTP/1.1");
 	assert(invalid.isValid());
-	invalid.setStatusCode(0);
+	invalid.setStatusCode(STATUS_DEFAULT);
 	assert(!invalid.isValid());
 	assert(invalid.serialize().empty());
 	if (g_testVerbose)

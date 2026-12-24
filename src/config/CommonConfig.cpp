@@ -3,7 +3,6 @@
 CommonConfig::CommonConfig(const CommonConfigData& inData)
 	: _root(inData.root), 
 		_index(inData.index),
-		_clientMaxBodySize(inData.clientMaxBodySize),
 		_autoIndex(inData.autoIndex)
 { }
 
@@ -19,6 +18,3 @@ bool CommonConfig::getAutoIndex() const {
 	return (_autoIndex);
 }
 
-std::size_t CommonConfig::getClientMaxBodySize() const {
-	return (_clientMaxBodySize);
-}

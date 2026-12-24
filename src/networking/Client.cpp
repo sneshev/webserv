@@ -1,6 +1,7 @@
 #include "Client.hpp"
 
-Client::Client(int fd, const ServerConfig& serverConfig) : _fd(fd), _serverConfig(serverConfig)
+Client::Client(int fd, const ServerConfig& serverConfig)
+	: _fd(fd), _httpParser(serverConfig), _serverConfig(serverConfig)
 {}
 
 Client::~Client()
@@ -9,26 +10,22 @@ Client::~Client()
 void	Client::handleRead()
 {
 	receiveData();
-	std::cout << "Buffer after receiving from client " << _fd << ":\n";
-	std::cout << "Unparsed: " << _httpParser.getUnparsedBuffer() << "\n";
-	std::cout << "Request: " << _httpParser.getRequestBuffer() << "\n";
 
 	eParseResult result = _httpParser.parseRequest();
-	if (result == PARSE_INCOMPLETE)
-	{
-		std::cout << "Parse incomplete.\n";
+	if (result == PARSE_INCOMPLETE) {
+		std::cout << "\n=parse incomplete=\n";
 		return;
 	}
 	if (result == PARSE_ERROR) {
 		createErrorResponse();
-		std::cout << "created errorResponse\n";
+		std::cout << BRR_Blue << "\n=created error response\n" << BRR_Reset;
 	}
 	if(result == PARSE_SUCCESS) {
 		createRequest();
+		std::cout << BRR_Blue << "\n=succesfully created request\n" << BRR_Reset;
 		createResponse();
-		std::cout << "Created response\n";
+		std::cout << BRR_Blue << "\n=created response\n" << BRR_Reset;
 	}
-	_hasPendingResponse = true;
 }
 
 void	Client::handleSend()
@@ -49,6 +46,7 @@ void	Client::receiveData()
 		throw ClientDisconnectException();
 
 	_httpParser.appendUnparsedBuffer(std::string(buf, byteCount));
+	std::cout << "\nJust received data\n";
 }
 
 void	Client::sendData()
@@ -59,12 +57,13 @@ void	Client::sendData()
 	if (!byteCount || byteCount == ERROR)
 		throw ClientDisconnectException();
 
+	std::cout << "Data just sent\n" << "\n";
 	response = response.substr(byteCount);
 	if (response.empty())
+	{
 		_httpResponse.pop_front();
-
-	if (_httpResponse.empty())
-		_hasPendingResponse = false;
+		std::cout << "\nFULL RESPONSE SENT\n";
+	}
 }
 
 void	Client::createRequest()
@@ -82,11 +81,10 @@ void	Client::createResponse()
 	std::string		serializedResponse;
 
 	response = handler.handleRequest(_httpRequest.front());
+		
 	serializedResponse = response.serialize();
-	std::cout << "Serialized response: " << serializedResponse << "\n";
-
+	
 	_httpResponse.push_back(serializedResponse);
-	std::cout << "response just pushed back: " << _httpResponse.back();
 	_httpRequest.pop_front();
 }
 
@@ -99,12 +97,8 @@ void	Client::createErrorResponse()
 
 	errorResponse = handler.createErrorResponse(p.getErrorStatusCode(), p.getUnparsedBuffer());
 	serializedErrorResponse = errorResponse.serialize();
-	std::cout << "Serialized errorresponse: " << serializedErrorResponse << "\n";
-
-
+	
 	_httpResponse.push_back(serializedErrorResponse);
-	std::cout << "errorresponse just pushed back: " << _httpResponse.back();
-
 }
 
 bool	Client::hasPendingResponse() const

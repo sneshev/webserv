@@ -47,7 +47,6 @@ void	ListenerManager::listenSocket(Listener& listener)
 void	ListenerManager::createListener(const addrinfo* ai, const ServerConfig& serverConfig)
 {
 	Listener listener(ai, serverConfig);
-	listener.printListener("Attempting to set up listener");
 
 	createSocket(listener);
 	bindSocket(listener);
@@ -94,6 +93,12 @@ const std::unordered_map<int, Listener>	ListenerManager::getListeners() const
 {
 	return _listeners;
 }
+
+int	ListenerManager::getListenerCount() const
+{
+	return _listeners.size();
+}
+
 
 void	ListenerManager::handleListenerDown(int fd)
 {

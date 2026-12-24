@@ -193,7 +193,9 @@ namespace Router {
 			return (result.status = status, result);
 		}
 
-		if (!isInRoot(canonicalRoot, canonicalTarget)) {
+		if (canonicalTarget == canonicalRoot) {
+			canonicalTarget = location.getIndex();
+		} else if (!isInRoot(canonicalRoot, canonicalTarget)) {
 			return (result.status = ResolveStatus::Forbidden, result);
 		}
 

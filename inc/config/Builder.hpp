@@ -38,11 +38,11 @@ class Builder {
 		void	setRoot(const Directive& dir, CommonConfigData& commonData) const;
 		void	setIndex(const Directive& dir, CommonConfigData& commonData) const;
 		void	setAutoIndex(const Directive& dir, CommonConfigData& commonData) const;
-		void	setClientMaxBodySize(const Directive& dir, CommonConfigData& commonData) const;
 
 		// Set server directives
 		void	setEndpoint(const Directive& dir, ServerConfigData& serverData);
-		void	setErrorPage(const Directive& dir, const CommonConfigData& commonData, ServerConfigData& serverData) const;
+		void	setErrorPage(const Directive& dir, ServerConfigData& serverData) const;
+		void	setClientMaxBodySize(const Directive& dir, ServerConfigData& serverData) const;
 
 		// Set location  directives
 		void	setAllowedMethods(const Directive& dir, LocationConfigData& locationData) const;

@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/16 16:18:25 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/01 15:00:16 by yaepark          ###   ########.fr       */
+/*   Updated: 2026/12/24 15:32:48 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -21,7 +21,7 @@ class HttpResponse
 {
 	private:
 	std::string _httpVersion;
-	int _statusCode = 0;
+	eStatusCode _statusCode = STATUS_DEFAULT;
 	std::string _reasonPhrase;
 	VectorPairString _headers;
 	std::string _body;
@@ -58,7 +58,7 @@ class HttpResponse
 	VectorPairString searchHeaders(const std::string& headerName) const;
 
 	const std::string& getHttpVersion() const;
-	int getStatusCode() const;
+	eStatusCode getStatusCode() const;
 	const std::string& getReasonPhrase() const;
 	const VectorPairString& getAllHeaders() const;
 	const std::string& getBody() const;
@@ -66,7 +66,7 @@ class HttpResponse
 	//also clears _serializedResponse
 	void setHttpVersion(const std::string& version);
 	//also clears _serializedResponse
-	void setStatusCode(int code);
+	void setStatusCode(eStatusCode code);
 	//also clears _serializedResponse
 	void setReasonPhrase(const std::string& phrase);
 	//also clears _serializedResponse
