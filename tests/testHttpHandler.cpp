@@ -11,6 +11,7 @@
 #include <iostream>
 #include <iterator>
 #include <system_error>
+#include <unistd.h>
 
 static const ServerConfig& testServerConfig()
 {
