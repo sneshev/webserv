@@ -18,13 +18,13 @@ void	Client::handleRead()
 	}
 	if (result == PARSE_ERROR) {
 		createErrorResponse();
-		std::cout << BRR_Blue << "\n=created error response\n" << BRR_Reset;
+		std::cout << BRR_Blue << "\n=created error response=\n" << BRR_Reset;
 	}
 	if(result == PARSE_SUCCESS) {
 		createRequest();
-		std::cout << BRR_Blue << "\n=succesfully created request\n" << BRR_Reset;
+		std::cout << BRR_Blue << "\n=succesfully created request=\n" << BRR_Reset;
 		createResponse();
-		std::cout << BRR_Blue << "\n=created response\n" << BRR_Reset;
+		std::cout << BRR_Blue << "\n=created response=\n" << BRR_Reset;
 	}
 }
 
@@ -46,7 +46,8 @@ void	Client::receiveData()
 		throw ClientDisconnectException();
 
 	_httpParser.appendUnparsedBuffer(std::string(buf, byteCount));
-	std::cout << "\nJust received data\n";
+	std::cout << BRR_Blue << "\n=Just received data:=\n" << BRR_Reset;
+	std::cout << _httpParser.getUnparsedBuffer() << "\n";
 }
 
 void	Client::sendData()
@@ -57,12 +58,14 @@ void	Client::sendData()
 	if (!byteCount || byteCount == ERROR)
 		throw ClientDisconnectException();
 
-	std::cout << "Data just sent\n" << "\n";
+	std::cout << BRR_Blue << "=Just send data:=\n" << BRR_Reset;
+	std::cout << response << "\n";
+
 	response = response.substr(byteCount);
 	if (response.empty())
 	{
 		_httpResponse.pop_front();
-		std::cout << "\nFULL RESPONSE SENT\n";
+		std::cout << BRR_Blue << "\n=FULL RESPONSE SENT=\n" << BRR_Reset;
 	}
 }
 
