@@ -12,10 +12,12 @@ int	ClientManager::acceptClient(int fd, const ServerConfig& serverConfig)
 {
 	int clientFd = accept(fd, nullptr, nullptr);
 	if (clientFd == ERROR)
-		throw std::runtime_error(strerror(errno));
+		return -1;
 
-	if (fcntl(clientFd, F_SETFL, O_NONBLOCK) == ERROR)
+	if (fcntl(clientFd, F_SETFL, O_NONBLOCK) == ERROR) {
+		close(clientFd);
 		throw std::runtime_error(strerror(errno));
+	}
 
 	Client client(clientFd, serverConfig);
 	_clients.emplace(clientFd, client);
@@ -58,6 +60,11 @@ bool	ClientManager::hasPendingResponse(int fd) const
 	return getClient(fd).hasPendingResponse();
 }
 
+Client&	ClientManager::getClient(int fd)
+{
+	return _clients.at(fd);
+}
+
 void	ClientManager::closeClients()
 {
 	for (std::pair<const int, Client>& entry: _clients)
@@ -67,7 +74,3 @@ void	ClientManager::closeClients()
 	}
 }
 
-Client&	ClientManager::getClient(int fd)
-{
-	return _clients.at(fd);
-}

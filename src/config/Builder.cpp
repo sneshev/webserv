@@ -429,9 +429,10 @@ static bool isValidPort(std::string_view s, std::uint16_t& port) {
 
 	std::from_chars_result res = std::from_chars(s.data(), s.data() + s.size(), port);
 
+	int portInt = port;
 	if (res.ec != std::errc{} || res.ptr != s.data() + s.size())
 		return (false);
-	else if (port < 1 || port > MAX_PORT_NUMBER)
+	else if (port < 1 || portInt > MAX_PORT_NUMBER)
 		return (false);
 
 	return (true);

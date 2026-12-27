@@ -69,9 +69,10 @@ void	Server::handleListenerEvent(const epoll_event& event)
 			pauseListeners();
 		return;
 	}
-
+	
 	int clientFd = _clientManager.acceptClient(fd, listener.config);
-	_epollManager.add(clientFd, EPOLLIN);
+	if (clientFd != -1)
+		_epollManager.add(clientFd, EPOLLIN);
 }
 
 bool	Server::handleEpollin(int fd)
