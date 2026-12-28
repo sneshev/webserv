@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/03 17:59:20 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/28 17:20:59 by yaepark          ###   ########.fr       */
+/*   Updated: 2026/12/28 17:24:32 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -201,14 +201,6 @@ eStatusCode HttpHandler::handleGet(const HttpRequest& request)
 		//send info to cgi handler
 		//turn cgi response to HttpResponse
 	//else
-
-	//!test
-	std::cout << "Request URI: " << request.getRequestTarget() << std::endl;
-	std::cout << "Selected location: " << result.location->getPath() << std::endl;
-	std::cout << "Location root: " << _config.getRoot() << std::endl;
-	std::cout << "Location index: " << _config.getIndex() << std::endl;
-	std::cout << "IsAutoindexOn: " << _config.getAutoIndex() << std::endl;
-	std::cout << "Resolved filesystem path: " << result.path << std::endl;
 
 	std::ifstream pageFile(result.path);
 	if (!pageFile)
