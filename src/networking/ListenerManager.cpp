@@ -10,7 +10,7 @@ ListenerManager::ListenerManager(const std::vector<ServerConfig>& serverConfigs)
 	catch(const std::exception& e)
 	{
 		closeListeners();
-		Logger::log(LOGERR, e.what(), BRR_Red);
+		Logger::log(LOGERR, e.what(), BRR_Magenta);
 		throw std::runtime_error("ListenerManager failed to setup");
 	}
 }
@@ -119,7 +119,7 @@ void	ListenerManager::handleListenerDown(int fd)
 
 void	ListenerManager::closeListeners()
 {
-	Logger::log(INFO, "Closing all listeners...", BRR_Yellow);
+	Logger::log(INFO, "Closing all listeners...", BRR_Red);
 
 	for (std::pair<const int, Listener>& entry: _listeners)
 	{

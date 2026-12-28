@@ -5,14 +5,14 @@ EpollManager::EpollManager()
 	_epollFd = epoll_create(1);
 	if (_epollFd == ERROR)
 	{
-		Logger::log(LOGERR, strerror(errno), BRR_Red);
+		Logger::log(LOGERR, strerror(errno), BRR_Magenta);
 		throw std::runtime_error("Epoll setup failed");
 	}
 }
 
 EpollManager::~EpollManager()
 {
-	Logger::log(INFO, "Closing epoll fd", BRR_Yellow);
+	Logger::log(INFO, "Closing epoll fd", BRR_Red);
 
 	if (_epollFd != -1)
 		close(_epollFd);

@@ -13,7 +13,7 @@ enum LogLevel
 class Logger
 {
 	private:
-		const static LogLevel _level = DEBUG;
+		const static LogLevel _level = INFO;
 
 	public:
 		template <typename T>

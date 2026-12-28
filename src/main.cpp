@@ -20,7 +20,7 @@ int main(int argc, char *argv[]) {
 	}
 	catch(const std::exception& e)
 	{
-		Logger::log(LOGERR, e.what(), BRR_Red);
+		Logger::log(LOGERR, e.what(), BRR_Magenta);
 		return 1;
 	}
 

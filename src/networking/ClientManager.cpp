@@ -42,7 +42,7 @@ void	ClientManager::handleClientSend(int fd)
 
 void	ClientManager::handleClientDown(int fd)
 {
-	Logger::logFd(INFO, "Closing client", fd, BRR_Yellow);
+	Logger::logFd(INFO, "Closing client", fd, BRR_Red);
 
 	close(fd);
 	_clients.erase(fd);
@@ -70,7 +70,7 @@ Client&	ClientManager::getClient(int fd)
 
 void	ClientManager::closeClients()
 {
-	Logger::log(INFO, "Closing all clients...", BRR_Yellow);
+	Logger::log(INFO, "Closing all clients...", BRR_Red);
 
 	for (std::pair<const int, Client>& entry: _clients)
 	{

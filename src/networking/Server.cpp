@@ -203,7 +203,7 @@ void	Server::run()
 		}
 		catch(const ServerHasNoListenersException& e)
 		{
-			Logger::log(LOGERR, e.what(), BRR_Red);
+			Logger::log(LOGERR, e.what(), BRR_Magenta);
 			return;
 		}
 	}
