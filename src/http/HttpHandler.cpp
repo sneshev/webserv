@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/03 17:59:20 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/24 16:27:56 by yaepark          ###   ########.fr       */
+/*   Updated: 2026/12/28 17:20:59 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -105,6 +105,22 @@ bool isMethodValid (const std::string& method)
 	return (method == "GET" || method == "POST" || method == "DELETE");
 }
 
+std::string getHttpVersionForResponse(const std::string& unparsedBuffer)
+{
+	size_t methodEnd = unparsedBuffer.find(" ");
+	if (methodEnd == std::string::npos)
+		return("HTTP/1.1");
+
+	size_t targetEnd = unparsedBuffer.find(" ", methodEnd + 1);
+	if (targetEnd == std::string::npos)
+		return("HTTP/1.1");
+
+	std::string httpVersion = unparsedBuffer.substr(0, unparsedBuffer.find(" ", targetEnd + 1));
+	if (httpVersion == "HTTP/1.1" || httpVersion == "HTTP/1.0")
+		return (httpVersion);
+	return ("HTTP/1.1");
+}
+
 bool shouldCloseConnection(const HttpRequest& request, eStatusCode statusCode)
 {
    std::vector<eStatusCode> errorClose = {
@@ -137,7 +153,7 @@ bool shouldCloseConnection(const HttpRequest& request, eStatusCode statusCode)
 	return (false);
 }
 
-std::string getContentType(const std::string& fileName)
+std::string getContentTypeFromFilename(const std::string& fileName)
 {
 	size_t pos = fileName.find_last_of(".");
 	if (pos == std::string::npos)
@@ -185,24 +201,137 @@ eStatusCode HttpHandler::handleGet(const HttpRequest& request)
 		//send info to cgi handler
 		//turn cgi response to HttpResponse
 	//else
+
+	//!test
+	std::cout << "Request URI: " << request.getRequestTarget() << std::endl;
+	std::cout << "Selected location: " << result.location->getPath() << std::endl;
+	std::cout << "Location root: " << _config.getRoot() << std::endl;
+	std::cout << "Location index: " << _config.getIndex() << std::endl;
+	std::cout << "IsAutoindexOn: " << _config.getAutoIndex() << std::endl;
+	std::cout << "Resolved filesystem path: " << result.path << std::endl;
+
 	std::ifstream pageFile(result.path);
 	if (!pageFile)
 		return (STATUS_INTERNAL_SERVER_ERROR);
 	std::stringstream buffer;
 	buffer << pageFile.rdbuf();
 	_response.setBody(buffer.str());
-	setContentTypeHeader(getContentType(result.path));
+	setContentTypeHeader(getContentTypeFromFilename(result.path));
 	return (STATUS_OK);
 }
 
+std::vector<std::string> splitBySemicolon(std::string str)
+{
+	std::vector<std::string> ret;
+	size_t start = 0;
+	bool inQuotes = false;
+	std::string parameter;
+	for (size_t i = 0; i < str.size(); ++i)
+	{
+		if (str[i] == '"')
+			inQuotes = !inQuotes;
+
+		if (str[i] == ';' && !inQuotes)
+		{
+			parameter = str.substr(start, i - start);
+			ret.push_back(trimString(parameter, " \t"));
+			start = i + 1;
+		}
+	}
+	parameter = str.substr(start);
+	ret.push_back(trimString(parameter, " \t"));
+	return (ret);
+}
+
+
+std::string getBoundary(const std::string& type)
+{
+	std::string boundary;
+	std::vector<std::string> parameters = splitBySemicolon(type);
+
+	if (parameters.size() < 2)
+		return ("");
+	if (isEqualIgnoreCase(parameters.at(0), "multipart/form-data"))
+		return ("");
+
+	std::string prefix = "boundary=";
+	int countBoundary = 0;
+	for (const auto& p : parameters)
+	{
+		if (stringStartsWith(toLowerCaseStr(p), prefix))
+		{
+			size_t pos = prefix.size();
+			boundary = p.substr(pos);
+			if (boundary.size() > 2 && boundary.front() == '"' && boundary.back() == '"')
+				boundary = boundary.substr(1, boundary.size() - 2);
+			if (boundary.find('"') != std::string::npos)
+				return ("");
+			if (boundary.empty() || boundary.size() > 70)
+				return ("");
+			countBoundary++;
+		}
+		if (countBoundary > 1)
+			return ("");
+		if (p.empty())
+			return ("");
+	}
+	return (boundary);
+}
+
+//! unfinished
+eStatusCode HttpHandler::handlePostMultiPart(const HttpRequest& request, std::string boundary)
+{
+	if (boundary.empty())
+		return (STATUS_BAD_REQUEST);
+
+	std::vector<FormData> forms;
+
+	std::string delim = "--" + boundary;
+	std::string final = delim + "--";
+	std::string body = request.getBody();
+	std::string headers;
+
+	size_t pos = body.find(delim + "\r\n");
+	headers = body.substr(0, pos);
+	if (pos != std::string::npos)
+		pos += delim.size() + 2;
+	else
+		return (STATUS_BAD_REQUEST);
+	body = body.substr(pos);
+
+	return (STATUS_CREATED);
+}
+
+
+eStatusCode HttpHandler::handlePostByContentType(const HttpRequest& request, const Router::RouterResult& result)
+{
+	VectorPairString contentType = request.searchHeaders("Content-Type");
+	std::string type = "application/octet-stream";
+	if (!contentType.empty())
+		type = contentType.at(0).second;
+
+	if (isEqualIgnoreCase(type, "application/octet-stream"))
+	{
+		std::ofstream newFile(result.path);
+		if (!newFile.is_open())
+			return (STATUS_INTERNAL_SERVER_ERROR);
+
+		newFile << request.getBody();
+		if (!newFile.good())
+			return (STATUS_INTERNAL_SERVER_ERROR);
+		_response.addHeader(PairString("Location", request.getPath()));
+		return (STATUS_CREATED);
+	}
+	if (stringStartsWith(toLowerCaseStr(type), "multipart/form-data"))
+	{
+		handlePostMultiPart(request, getBoundary(type));
+		return (STATUS_CREATED);
+	}
+	else
+		return (STATUS_UNSUPPORTED_MEDIA_TYPE);
+}
 eStatusCode HttpHandler::handlePost(const HttpRequest& request)
 {
-	//Is the body format supported? 415
-	//Is the Content-Type supported by your server? 415
-	//Does the body satisfy any application-specific requirements? 400
-	//Are there any restrictions on the uploaded file type or filename? 400
-	//handle content-type
-
 	Router::RouterResult result = Router::resolvePostPath(request.getPath(), _config);
 	if (result.status != Router::ResolveStatus::Success)
 		return (convertStatusCode(result.status));
@@ -210,21 +339,12 @@ eStatusCode HttpHandler::handlePost(const HttpRequest& request)
 		return (STATUS_CONFLICT);
 	if (request.getBody().size() > _config.getClientMaxBodySize())
 		return (STATUS_CONTENT_TOO_LARGE);
-
-
 	//if is CGI enabled
 		//send info to cgi handler
 		//turn cgi response to HttpResponse
 	//else
-	std::ofstream newFile(result.path);
-	if (!newFile.is_open())
-		return (STATUS_INTERNAL_SERVER_ERROR);
 
-	newFile << request.getBody();
-	if (!newFile.good())
-		return (STATUS_INTERNAL_SERVER_ERROR);
-	_response.addHeader(PairString("Location", request.getPath()));
-	return (STATUS_CREATED);
+	return (handlePostByContentType(request, result));
 }
 
 eStatusCode HttpHandler::handleDelete(const HttpRequest& request)
@@ -268,23 +388,6 @@ const HttpResponse& HttpHandler::handleRequest(const HttpRequest& request)
 	setConnectionHeaders(request, statusCode);
 
 	return (_response);
-}
-
-
-std::string getHttpVersionForResponse(const std::string& unparsedBuffer)
-{
-	size_t methodEnd = unparsedBuffer.find(" ");
-	if (methodEnd == std::string::npos)
-		return("HTTP/1.1");
-
-	size_t targetEnd = unparsedBuffer.find(" ", methodEnd + 1);
-	if (targetEnd == std::string::npos)
-		return("HTTP/1.1");
-
-	std::string httpVersion = unparsedBuffer.substr(0, unparsedBuffer.find(" ", targetEnd + 1));
-	if (httpVersion == "HTTP/1.1" || httpVersion == "HTTP/1.0")
-		return (httpVersion);
-	return ("HTTP/1.1");
 }
 
 void HttpHandler::setErrorBody(eStatusCode statusCode)

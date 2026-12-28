@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/03 15:14:12 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/21 14:20:23 by yaepark          ###   ########.fr       */
+/*   Updated: 2026/12/28 16:20:57 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -477,13 +477,20 @@ bool areValidHeaders(const HttpRequest& tmp)
 	if (!isValidHost(tmp))
 		return (false);
 	VectorPairString allHeaders = tmp.getAllHeaders();
+	int countContentType = 0;
 	for (const auto& a : allHeaders)
 	{
 		if (a.second.empty())
 			continue;
 		if (!isValidHeaderValue(a.second))
 			return (false);
+		if (isEqualIgnoreCase(a.second, "Content-Type"))
+		{
+			countContentType++;
+		}
 	}
+	if (countContentType > 1)
+		return (false);
 	return (true);
 }
 
@@ -721,7 +728,6 @@ bool isValidTrailerFieldName(const std::string& name)
 {
 	if (name.empty())
 		return (false);
-
 
 	std::vector<std::string> invalidNames =
 		{
