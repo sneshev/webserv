@@ -13,7 +13,7 @@ void	Client::handleRead()
 
 	eParseResult result = _httpParser.parseRequest();
 	if (result == PARSE_INCOMPLETE) {
-		Logger::log(INFO, "Parse is incomplete");
+		Logger::log(INFO, "Parse is incomplete", BRR_Whit);
 		return;
 	}
 	if (result == PARSE_ERROR) {

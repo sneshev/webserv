@@ -40,7 +40,7 @@ void	ClientManager::handleClientSend(int fd)
 
 void	ClientManager::handleClientDown(int fd)
 {
-	Logger::log(INFO, std::string("Closing client with fd " + fd), BRR_);
+	Logger::log(INFO, std::string("Closing client with fd " + fd), BRR_Red);
 
 	close(fd);
 	_clients.erase(fd);
