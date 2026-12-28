@@ -3,6 +3,7 @@
 #include "Builder.hpp"
 #include "Parser.hpp"
 #include "Server.hpp"
+#include "Logger.hpp"
 
 int main(int argc, char *argv[]) {
 	const char *file;
@@ -19,9 +20,9 @@ int main(int argc, char *argv[]) {
 	}
 	catch(const std::exception& e)
 	{
-		std::cerr << e.what() << '\n';
+		Logger::log(LOGERR, e.what());
 		return 1;
 	}
 
-	std::cout << "Exiting nicely with code 0\n";
+	Logger::log(INFO, "Exiting nicely with code 0");
 }

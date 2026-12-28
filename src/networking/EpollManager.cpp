@@ -5,7 +5,7 @@ EpollManager::EpollManager()
 	_epollFd = epoll_create(1);
 	if (_epollFd == ERROR)
 	{
-		std::cerr << strerror(errno) << "\n";
+		Logger::log(LOGERR, strerror(errno));
 		throw std::runtime_error("Epoll setup failed");
 	}
 }

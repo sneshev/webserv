@@ -4,6 +4,7 @@
 #include "HttpHandler.hpp"
 #include "HttpRequest.hpp"
 #include "HttpResponse.hpp"
+#include "Logger.hpp"
 
 #include <iostream>
 #include <deque>

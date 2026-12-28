@@ -12,7 +12,8 @@ Server::~Server()
 
 void	Server::startListeners()
 {
-	std::cout << "starting listeners...\n";
+	Logger::log(INFO, "Starting listeners...");
+
 	const std::unordered_map<int, Listener>& listeners = _listenerManager.getListeners();
 
 	for (const std::pair<const int, Listener>& entry: listeners)
@@ -23,7 +24,8 @@ void	Server::startListeners()
 
 void	Server::pauseListeners()
 {
-	std::cout << "pausing listeners...\n";
+	Logger::log(INFO, "Pausing listeners...");
+
 	const std::unordered_map<int, Listener>& listeners = _listenerManager.getListeners();
 
 	for (const std::pair<const int, Listener>& entry: listeners)
@@ -36,7 +38,8 @@ void	Server::pauseListeners()
 
 void	Server::resumeListeners()
 {
-	std::cout << "resuming listeners...\n";
+	Logger::log(INFO, "Resuming listeners...");
+
 	const std::unordered_map<int, Listener>& listeners = _listenerManager.getListeners();
 
 	for (const std::pair<const int, Listener>& entry: listeners)
@@ -49,24 +52,28 @@ void	Server::resumeListeners()
 
 void	Server::handleListenerEvent(const epoll_event& event)
 {
-	std::cout << BRR_Yellow << "\n=received epollin from listener=\n" << BRR_Reset;
-	int fd = event.data.fd;
+	Logger::log(DEBUG, "Received epollin from listener");
 
+	int fd = event.data.fd;
 	if (event.events & EPOLLERR)
 	{
-		std::cerr << BRR_Yellow << "\n=received epollerror from listener=\n" << BRR_Reset;
+		Logger::log(DEBUG, "Received epollerror from listener");
+
 		_listenerManager.handleListenerDown(fd);
 		if (_listenerManager.getListenerCount() == 0)
 			throw ServerHasNoListenersException();
+
 		return;
 	}
 
 	const Listener& listener = _listenerManager.getListener(fd);
 	if (_clientManager.isClientMax())
 	{
-		std::cout << "\n==CLIENT MAX REACHED==\n";
+		Logger::log(INFO, "Client max reached");
+
 		if (!_listenersPaused)
 			pauseListeners();
+
 		return;
 	}
 	
@@ -77,23 +84,26 @@ void	Server::handleListenerEvent(const epoll_event& event)
 
 bool	Server::handleEpollin(int fd)
 {
-	std::cout << BRR_Yellow << "\n=received epollin=\n" << BRR_Reset;
+	Logger::log(DEBUG, "Received epollin from client");
+
 	try 
 	{
 		_clientManager.handleClientRead(fd);
 	}
 	catch (const Client::ClientDisconnectException& e)
 	{
-		std::cout << BRR_Red << "\n-Received a client disconnect-\n" << BRR_Reset;
+		Logger::log(DEBUG, "Received a client disconnect");
+
 		_clientManager.handleClientDown(fd);
 		if (_listenersPaused)
 			resumeListeners();
+
 		return false;
 	}
 
 	if (_clientManager.hasPendingResponse(fd))
 	{
-		std::cout << "\nenabling epollout...\n";
+		Logger::log(DEBUG, "Enabling epollout...");
 		_epollManager.modify(fd, EPOLLIN | EPOLLOUT);
 	}
 
@@ -102,23 +112,26 @@ bool	Server::handleEpollin(int fd)
 
 bool	Server::handleEpollout(int fd)
 {
-	std::cout << BRR_Yellow << "\n=received epollout=\n" << BRR_Reset;
+	Logger::log(DEBUG, "Received epollout from client");
+
 	try
 	{
 		_clientManager.handleClientSend(fd);
 	}
 	catch (const Client::ClientDisconnectException& e)
 	{
-		std::cout << BRR_Yellow << "\n-Received a client disconnect-\n" << BRR_Reset;
+		Logger::log(DEBUG, "Received a client disconnect");
+
 		_clientManager.handleClientDown(fd);
 		if (_listenersPaused)
 			resumeListeners();
+
 		return false;
 	}
 
 	if (!_clientManager.hasPendingResponse(fd))
 	{
-		std::cout << "\ndisabling epollout...\n";
+		Logger::log(DEBUG, "Disabling epollout...");
 		_epollManager.modify(fd, EPOLLIN);
 	}
 	return true;
@@ -138,10 +151,12 @@ void	Server::handleClientEvent(const epoll_event& event)
 	}
 	if (event.events & EPOLLHUP || event.events & EPOLLERR)
 	{
-		std::cerr << BRR_Yellow << "\n=received a client disconnect/error=\n" << BRR_Reset;
+		Logger::log(DEBUG, "Received a client disconnect/error");
+
 		_clientManager.handleClientDown(fd);
 		if (_listenersPaused)
 			resumeListeners();
+
 		return;
 	}
 }
@@ -175,9 +190,8 @@ void	Server::run()
 		epollResult = _epollManager.waitForEvents();
 		if (epollResult.readyEvents == ERROR)
 		{
-			if (errno == EINTR)
-			{
-				std::cout << "errno returned eintr\n";
+			if (errno == EINTR) {
+				Logger::log(DEBUG, "Received an EINTR");
 				return;
 			}
 			throw std::runtime_error(strerror(errno));
@@ -189,7 +203,7 @@ void	Server::run()
 		}
 		catch(const ServerHasNoListenersException& e)
 		{
-			std::cerr << e.what() << '\n';
+			Logger::log(LOGERR, e.what());
 			return;
 		}
 	}

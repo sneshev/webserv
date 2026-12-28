@@ -13,18 +13,18 @@ void	Client::handleRead()
 
 	eParseResult result = _httpParser.parseRequest();
 	if (result == PARSE_INCOMPLETE) {
-		std::cout << "\n=parse incomplete=\n";
+		Logger::log(INFO, "Parse is incomplete");
 		return;
 	}
 	if (result == PARSE_ERROR) {
 		createErrorResponse();
-		std::cout << BRR_Blue << "\n=created error response=\n" << BRR_Reset;
+		Logger::log(DEBUG, "Created error response");
 	}
-	if(result == PARSE_SUCCESS) {
+	if (result == PARSE_SUCCESS) {
 		createRequest();
-		std::cout << BRR_Blue << "\n=succesfully created request=\n" << BRR_Reset;
+		Logger::log(DEBUG, "Created complete request");
 		createResponse();
-		std::cout << BRR_Blue << "\n=created response=\n" << BRR_Reset;
+		Logger::log(DEBUG, "Created response");
 	}
 }
 
@@ -46,8 +46,8 @@ void	Client::receiveData()
 		throw ClientDisconnectException();
 
 	_httpParser.appendUnparsedBuffer(std::string(buf, byteCount));
-	std::cout << BRR_Blue << "\n=Just received data:=\n" << BRR_Reset;
-	std::cout << _httpParser.getUnparsedBuffer() << "\n";
+	Logger::log(DEBUG, "Just received data:");
+	Logger::log(DEBUG, _httpParser.getUnparsedBuffer().c_str());
 }
 
 void	Client::sendData()
@@ -58,14 +58,14 @@ void	Client::sendData()
 	if (!byteCount || byteCount == ERROR)
 		throw ClientDisconnectException();
 
-	std::cout << BRR_Blue << "=Just send data:=\n" << BRR_Reset;
-	std::cout << response << "\n";
+	Logger::log(DEBUG, "Just send data:");
+	Logger::log(DEBUG, response);
 
 	response = response.substr(byteCount);
 	if (response.empty())
 	{
 		_httpResponse.pop_front();
-		std::cout << BRR_Blue << "\n=FULL RESPONSE SENT=\n" << BRR_Reset;
+		Logger::log(INFO, "Full response sent");
 	}
 }
 

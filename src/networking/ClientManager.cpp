@@ -22,7 +22,7 @@ int	ClientManager::acceptClient(int fd, const ServerConfig& serverConfig)
 	Client client(clientFd, serverConfig);
 	_clients.emplace(clientFd, client);
 
-	std::cout << BRR_Green << "accepted client with fd " << clientFd << "\n" << BRR_Reset;
+	Logger::log(INFO, std::string("Accepted new client with fd " + clientFd));
 	return clientFd;
 }
 
@@ -40,7 +40,8 @@ void	ClientManager::handleClientSend(int fd)
 
 void	ClientManager::handleClientDown(int fd)
 {
-	std::cout << BRR_Red << "Closing client with fd " << fd << "\n" << BRR_Reset;
+	Logger::log(INFO, std::string("Closing client with fd " + fd), BRR_);
+
 	close(fd);
 	_clients.erase(fd);
 }
@@ -67,10 +68,12 @@ Client&	ClientManager::getClient(int fd)
 
 void	ClientManager::closeClients()
 {
+	Logger::log(INFO, "Closing all clients...");
+
 	for (std::pair<const int, Client>& entry: _clients)
 	{
-		std::cout << "Closing client with fd " << entry.first << "\n";
 		close(entry.first);
+		Logger::log(DEBUG, std::string("Closed client with fd " + entry.first));
 	}
 }
 
