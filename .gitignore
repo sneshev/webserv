@@ -6,3 +6,5 @@ webserv
 test_webserv
 tmp.txt
 *.json
+locustfile.py
+locustguide.txt
