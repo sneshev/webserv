@@ -4,13 +4,13 @@ ListenerManager::ListenerManager(const std::vector<ServerConfig>& serverConfigs)
 {
 	try
 	{
-		Logger::log(INFO, "Attempting to setup listeners...");
+		Logger::log(INFO, "Attempting to setup listeners...", BRR_Yellow);
 		setupListeners(serverConfigs);
 	}
 	catch(const std::exception& e)
 	{
 		closeListeners();
-		Logger::log(LOGERR, e.what());
+		Logger::log(LOGERR, e.what(), BRR_Red);
 		throw std::runtime_error("ListenerManager failed to setup");
 	}
 }
@@ -108,7 +108,6 @@ int	ListenerManager::getListenerCount() const
 	return _listeners.size();
 }
 
-
 void	ListenerManager::handleListenerDown(int fd)
 {
 	const Listener& listener = getListener(fd);
@@ -120,7 +119,7 @@ void	ListenerManager::handleListenerDown(int fd)
 
 void	ListenerManager::closeListeners()
 {
-	Logger::log(INFO, "Closing all listeners...");
+	Logger::log(INFO, "Closing all listeners...", BRR_Yellow);
 
 	for (std::pair<const int, Listener>& entry: _listeners)
 	{

@@ -13,18 +13,18 @@ void	Client::handleRead()
 
 	eParseResult result = _httpParser.parseRequest();
 	if (result == PARSE_INCOMPLETE) {
-		Logger::log(INFO, "Parse is incomplete", BRR_Whit);
+		Logger::logFd(INFO, "Parse is incomplete", _fd, BRR_Yellow);
 		return;
 	}
 	if (result == PARSE_ERROR) {
 		createErrorResponse();
-		Logger::log(DEBUG, "Created error response");
+		Logger::logFd(DEBUG, "Created error response", _fd, BRR_Blue);
 	}
 	if (result == PARSE_SUCCESS) {
 		createRequest();
-		Logger::log(DEBUG, "Created complete request");
+		Logger::logFd(DEBUG, "Created complete request", _fd, BRR_Blue);
 		createResponse();
-		Logger::log(DEBUG, "Created response");
+		Logger::logFd(DEBUG, "Created response", _fd, BRR_Blue);
 	}
 }
 
@@ -46,8 +46,8 @@ void	Client::receiveData()
 		throw ClientDisconnectException();
 
 	_httpParser.appendUnparsedBuffer(std::string(buf, byteCount));
-	Logger::log(DEBUG, "Just received data:");
-	Logger::log(DEBUG, _httpParser.getUnparsedBuffer().c_str());
+	Logger::logFd(DEBUG, "Just received data:", _fd, BRR_Blue);
+	Logger::log(DEBUG, _httpParser.getUnparsedBuffer(), BRR_White);
 }
 
 void	Client::sendData()
@@ -58,14 +58,14 @@ void	Client::sendData()
 	if (!byteCount || byteCount == ERROR)
 		throw ClientDisconnectException();
 
-	Logger::log(DEBUG, "Just send data:");
-	Logger::log(DEBUG, response);
+	Logger::logFd(DEBUG, "Just send data:", _fd, BRR_Blue);
+	Logger::log(DEBUG, response, BRR_White);
 
 	response = response.substr(byteCount);
 	if (response.empty())
 	{
 		_httpResponse.pop_front();
-		Logger::log(INFO, "Full response sent");
+		Logger::logFd(INFO, "Full response sent", _fd, BRR_Yellow);
 	}
 }
 

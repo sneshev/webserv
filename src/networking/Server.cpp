@@ -12,7 +12,7 @@ Server::~Server()
 
 void	Server::startListeners()
 {
-	Logger::log(INFO, "Starting listeners...");
+	Logger::log(INFO, "Starting listeners...", BRR_Yellow);
 
 	const std::unordered_map<int, Listener>& listeners = _listenerManager.getListeners();
 
@@ -24,7 +24,7 @@ void	Server::startListeners()
 
 void	Server::pauseListeners()
 {
-	Logger::log(INFO, "Pausing listeners...");
+	Logger::log(INFO, "Pausing listeners...", BRR_Yellow);
 
 	const std::unordered_map<int, Listener>& listeners = _listenerManager.getListeners();
 
@@ -38,7 +38,7 @@ void	Server::pauseListeners()
 
 void	Server::resumeListeners()
 {
-	Logger::log(INFO, "Resuming listeners...");
+	Logger::log(INFO, "Resuming listeners...", BRR_Yellow);
 
 	const std::unordered_map<int, Listener>& listeners = _listenerManager.getListeners();
 
@@ -52,12 +52,12 @@ void	Server::resumeListeners()
 
 void	Server::handleListenerEvent(const epoll_event& event)
 {
-	Logger::log(DEBUG, "Received epollin from listener");
-
 	int fd = event.data.fd;
+	Logger::logFd(DEBUG, "Received epollin from listener", fd, BRR_Yellow);
+
 	if (event.events & EPOLLERR)
 	{
-		Logger::log(DEBUG, "Received epollerror from listener");
+		Logger::logFd(DEBUG, "Received epollerror from listener", fd, BRR_Red);
 
 		_listenerManager.handleListenerDown(fd);
 		if (_listenerManager.getListenerCount() == 0)
@@ -69,7 +69,7 @@ void	Server::handleListenerEvent(const epoll_event& event)
 	const Listener& listener = _listenerManager.getListener(fd);
 	if (_clientManager.isClientMax())
 	{
-		Logger::log(INFO, "Client max reached");
+		Logger::log(INFO, "Client max reached", BRR_Yellow);
 
 		if (!_listenersPaused)
 			pauseListeners();
@@ -84,7 +84,7 @@ void	Server::handleListenerEvent(const epoll_event& event)
 
 bool	Server::handleEpollin(int fd)
 {
-	Logger::log(DEBUG, "Received epollin from client");
+	Logger::logFd(DEBUG, "Received epollin from client", fd, BRR_Yellow);
 
 	try 
 	{
@@ -92,7 +92,7 @@ bool	Server::handleEpollin(int fd)
 	}
 	catch (const Client::ClientDisconnectException& e)
 	{
-		Logger::log(DEBUG, "Received a client disconnect");
+		Logger::logFd(DEBUG, "Received a client disconnect", fd, BRR_Red);
 
 		_clientManager.handleClientDown(fd);
 		if (_listenersPaused)
@@ -103,7 +103,7 @@ bool	Server::handleEpollin(int fd)
 
 	if (_clientManager.hasPendingResponse(fd))
 	{
-		Logger::log(DEBUG, "Enabling epollout...");
+		Logger::logFd(DEBUG, "Enabling epollout...", fd, BRR_White);
 		_epollManager.modify(fd, EPOLLIN | EPOLLOUT);
 	}
 
@@ -112,7 +112,7 @@ bool	Server::handleEpollin(int fd)
 
 bool	Server::handleEpollout(int fd)
 {
-	Logger::log(DEBUG, "Received epollout from client");
+	Logger::logFd(DEBUG, "Received epollout from client", fd, BRR_Yellow);
 
 	try
 	{
@@ -120,7 +120,7 @@ bool	Server::handleEpollout(int fd)
 	}
 	catch (const Client::ClientDisconnectException& e)
 	{
-		Logger::log(DEBUG, "Received a client disconnect");
+		Logger::logFd(DEBUG, "Received a client disconnect", fd, BRR_Red);
 
 		_clientManager.handleClientDown(fd);
 		if (_listenersPaused)
@@ -131,7 +131,7 @@ bool	Server::handleEpollout(int fd)
 
 	if (!_clientManager.hasPendingResponse(fd))
 	{
-		Logger::log(DEBUG, "Disabling epollout...");
+		Logger::logFd(DEBUG, "Disabling epollout...", fd, BRR_White);
 		_epollManager.modify(fd, EPOLLIN);
 	}
 	return true;
@@ -151,7 +151,7 @@ void	Server::handleClientEvent(const epoll_event& event)
 	}
 	if (event.events & EPOLLHUP || event.events & EPOLLERR)
 	{
-		Logger::log(DEBUG, "Received a client disconnect/error");
+		Logger::logFd(DEBUG, "Received a client disconnect/error", fd, BRR_Red);
 
 		_clientManager.handleClientDown(fd);
 		if (_listenersPaused)
@@ -191,7 +191,7 @@ void	Server::run()
 		if (epollResult.readyEvents == ERROR)
 		{
 			if (errno == EINTR) {
-				Logger::log(DEBUG, "Received an EINTR");
+				Logger::log(DEBUG, "Received an EINTR", BRR_Red);
 				return;
 			}
 			throw std::runtime_error(strerror(errno));
@@ -203,7 +203,7 @@ void	Server::run()
 		}
 		catch(const ServerHasNoListenersException& e)
 		{
-			Logger::log(LOGERR, e.what());
+			Logger::log(LOGERR, e.what(), BRR_Red);
 			return;
 		}
 	}

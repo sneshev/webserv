@@ -20,9 +20,9 @@ int main(int argc, char *argv[]) {
 	}
 	catch(const std::exception& e)
 	{
-		Logger::log(LOGERR, e.what());
+		Logger::log(LOGERR, e.what(), BRR_Red);
 		return 1;
 	}
 
-	Logger::log(INFO, "Exiting nicely with code 0");
+	Logger::log(INFO, "Exiting nicely with code 0", BRR_Green);
 }
