@@ -46,8 +46,8 @@ void	Client::receiveData()
 		throw ClientDisconnectException();
 
 	_httpParser.appendUnparsedBuffer(std::string(buf, byteCount));
-	Logger::logFd(DEBUG, "Just received data:", _fd, BRR_Blue);
-	Logger::log(DEBUG, _httpParser.getUnparsedBuffer(), BRR_White);
+	Logger::logFd(HTTP, "Just received data:", _fd, BRR_Blue);
+	Logger::log(HTTP, _httpParser.getUnparsedBuffer(), BRR_White);
 }
 
 void	Client::sendData()
@@ -58,8 +58,8 @@ void	Client::sendData()
 	if (!byteCount || byteCount == ERROR)
 		throw ClientDisconnectException();
 
-	Logger::logFd(DEBUG, "Just send data:", _fd, BRR_Blue);
-	Logger::log(DEBUG, response, BRR_White);
+	Logger::logFd(HTTP, "Just send data:", _fd, BRR_Blue);
+	Logger::log(HTTP, response, BRR_White);
 
 	response = response.substr(byteCount);
 	if (response.empty())

@@ -5,6 +5,7 @@
 
 enum LogLevel
 {
+	HTTP,
 	DEBUG,
 	INFO,
 	LOGERR
@@ -13,7 +14,7 @@ enum LogLevel
 class Logger
 {
 	private:
-		const static LogLevel _level = INFO;
+		const static LogLevel _level = DEBUG;
 
 	public:
 		template <typename T>
@@ -24,6 +25,7 @@ class Logger
 
 			switch(level)
 			{
+				case HTTP: std::cout << "\n" << color << msg << "\n" << BRR_Reset; break;
 				case DEBUG: std::cout << "\n" << color << msg << "\n" << BRR_Reset; break;
 				case INFO: std::cout << "\n" << color << msg << "\n" << BRR_Reset; break;
 				case LOGERR: std::cerr << "\n" << color << msg << "\n" << BRR_Reset; break;
@@ -39,6 +41,7 @@ class Logger
 			std::string s = "[fd " + std::to_string(fd) + "] " + std::string(msg);
 			switch(level)
 			{
+				case HTTP: std::cout << color << s << "\n" << BRR_Reset; break;
 				case DEBUG: std::cout << color << s << "\n" << BRR_Reset; break;
 				case INFO: std::cout << color << s << "\n" << BRR_Reset; break;
 				case LOGERR: std::cerr << color << s << "\n" << BRR_Reset; break;
@@ -53,6 +56,7 @@ class Logger
 
 			switch(level)
 			{
+				case HTTP: func(); break;
 				case DEBUG: func(); break;
 				case INFO: func(); break;
 				case LOGERR: func(); break;
