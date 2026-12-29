@@ -69,7 +69,7 @@ void	Server::handleListenerEvent(const epoll_event& event)
 	const Listener& listener = _listenerManager.getListener(fd);
 	if (_clientManager.isClientMax())
 	{
-		Logger::log(INFO, "Client max reached", BRR_Yellow);
+		Logger::log(INFO, "Client max reached", BRR_Red);
 
 		if (!_listenersPaused)
 			pauseListeners();
