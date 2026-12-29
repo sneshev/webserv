@@ -2,6 +2,7 @@
 
 #include "Client.hpp"
 #include "utils.hpp"
+#include "Logger.hpp"
 
 #include <iostream>
 #include <unordered_map>
@@ -13,7 +14,7 @@
 #include <unistd.h>
 #include <fcntl.h>
 
-#define MAX_CLIENTS 5
+#define MAX_CLIENTS 2000
 #define ERROR -1
 
 class ClientManager

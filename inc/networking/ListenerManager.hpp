@@ -3,10 +3,12 @@
 #include "ServerConfig.hpp"
 #include "Listener.hpp"
 #include "utils.hpp"
-#include <vector>
+#include "Logger.hpp"
+
 #include <unordered_map>
 #include <memory>
 #include <unistd.h>
+#include <exception>
 
 #define ERROR -1
 
@@ -19,11 +21,11 @@ class ListenerManager
 		ListenerManager(const std::vector<ServerConfig>& serverConfigs);
 		~ListenerManager();
 
-		bool									isListener(int fd) const;
-		const Listener&							getListener(int fd) const;
-		const std::unordered_map<int, Listener>	getListeners() const;
-		void									handleListenerDown(int fd);
-		int										getListenerCount() const;
+		bool										isListener(int fd) const;
+		const Listener&								getListener(int fd) const;
+		const std::unordered_map<int, Listener>&	getListeners() const;
+		void										handleListenerDown(int fd);
+		int											getListenerCount() const;
 
 
 	private:
