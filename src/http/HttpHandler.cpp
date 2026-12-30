@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/12/03 17:59:20 by yaepark       #+#    #+#                 */
-/*   Updated: 2026/12/30 18:23:51 by yaepark       ########   odam.nl         */
+/*   Updated: 2026/12/30 18:40:16 by yaepark       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -319,8 +319,7 @@ eStatusCode parseFormPart(const std::string& part, FormData& f)
 						f.filename = f.filename.substr(1, f.filename.size() - 2);
 					if (f.filename.empty() || f.filename.find('"') != std::string::npos)
 						return (STATUS_BAD_REQUEST);
-					if (f.filename.find('/') != std::string::npos
-						|| f.filename.find('\\') != std::string::npos)
+					if (f.filename.find('/') != std::string::npos || f.filename.find('\\') != std::string::npos)
 						return (STATUS_BAD_REQUEST);
 					f.isFile = true;
 				}
@@ -414,7 +413,6 @@ eStatusCode createFiles(const std::vector<FormData>& forms, const HttpRequest& r
 	return (STATUS_CREATED);
 }
 
-//! unfinished
 eStatusCode HttpHandler::handlePostMultiPart(const HttpRequest& request, std::string boundary)
 {
 	if (boundary.empty())
