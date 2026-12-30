@@ -31,6 +31,7 @@ int main(int argc, char **argv)
 		testPostHandler();
 		testDeleteHandler();
 		testErrorHandler1();
+		testPostHandlerAdditional();
 	}
 	catch (const std::exception& error)
 	{

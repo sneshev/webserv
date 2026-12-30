@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/23 15:31:54 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/22 17:15:03 by yaepark          ###   ########.fr       */
+/*   Updated: 2026/12/24 16:35:04 by yaepark          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,7 +17,6 @@
 # include <vector>
 # include <utility>
 
-//!add more status codes https://www.rfc-editor.org/info/rfc9112/#section-3
 enum eStatusCode
 {
 	STATUS_DEFAULT = 0,

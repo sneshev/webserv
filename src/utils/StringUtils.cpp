@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/11/25 14:53:51 by yaepark       #+#    #+#                 */
-/*   Updated: 2026/12/23 14:59:45 by yaepark       ########   odam.nl         */
+/*   Updated: 2026/12/30 18:01:28 by yaepark       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -184,4 +184,24 @@ bool hexStrToDec(const std::string& hexStr, unsigned long& dec)
 		dec = dec * 16 + value;
 	}
 	return (true);
+}
+
+std::string percentDecodeStr(const std::string& str)
+{
+	std::string decoded;
+	for (size_t i = 0; i < str.size(); i++)
+	{
+		if (str[i] == '%' && i + 2 < str.size())
+		{
+			unsigned long val;
+			if (hexStrToDec(str.substr(i + 1, 2), val))
+			{
+				decoded += static_cast<char>(val);
+				i += 2;
+				continue ;
+			}
+		}
+		decoded += str[i];
+	}
+	return (decoded);
 }

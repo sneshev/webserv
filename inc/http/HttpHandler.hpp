@@ -14,13 +14,24 @@
 # define HTTP_HANDLER_HPP
 
 # include "http/HttpResponse.hpp"
+# include "Router.hpp"
 
 class HttpRequest;
 class ServerConfig;
 
+struct FormData
+{
+	std::string name;
+	std::string filename;
+	std::string contentType;
+	std::string content;
+	bool isFile = false;
+};
+
 class HttpHandler
 {
 	private:
+
 	HttpHandler() = delete;
 	HttpHandler(const HttpHandler& other) = delete;
 	HttpHandler& operator=(const HttpHandler& other) = delete;
@@ -31,7 +42,9 @@ class HttpHandler
 	eStatusCode handleGet(const HttpRequest& request);
 	eStatusCode handlePost(const HttpRequest& request);
 	eStatusCode handleDelete(const HttpRequest& request);
-	eStatusCode handleCGI(const HttpRequest& request);
+	eStatusCode handlePostByContentType(const HttpRequest& request);
+	eStatusCode handleOctetStream(const HttpRequest& request);
+	eStatusCode handlePostMultiPart(const HttpRequest& request, std::string type);
 
 	const HttpResponse& createErrorResponse(eStatusCode statusCode, const HttpRequest& request);
 	void setConnectionHeaders(const HttpRequest& request, eStatusCode statusCode);
