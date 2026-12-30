@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/12/03 17:59:20 by yaepark       #+#    #+#                 */
-/*   Updated: 2026/12/30 17:27:45 by yaepark       ########   odam.nl         */
+/*   Updated: 2026/12/30 17:33:13 by yaepark       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -337,7 +337,7 @@ eStatusCode createFiles(const std::vector<FormData>& forms, const HttpRequest& r
 			continue;
 		else
 		{
-			std::string path = request.getPath() + "/" + f.filename;
+			std::string path = request.getPath() + f.filename;
 			Router::RouterResult result = Router::resolvePostPath(path, _config);
 			if (result.status != Router::ResolveStatus::Success)
 			{
