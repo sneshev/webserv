@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   HttpHandler.cpp                                    :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: yaepark <yaepark@student.codam.nl>         +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/12/03 17:59:20 by yaepark           #+#    #+#             */
-/*   Updated: 2026/12/28 17:24:32 by yaepark          ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   HttpHandler.cpp                                    :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/12/03 17:59:20 by yaepark       #+#    #+#                 */
+/*   Updated: 2026/12/30 17:27:45 by yaepark       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -191,27 +191,6 @@ void HttpHandler::setContentTypeHeader(const std::string& type)
 }
 
 
-eStatusCode HttpHandler::handleGet(const HttpRequest& request)
-{
-	Router::RouterResult result = Router::resolveGetPath(request.getPath(), _config);
-	if (result.status != Router::ResolveStatus::Success)
-		return (convertStatusCode(result.status));
-
-	//if is CGI enabled
-		//send info to cgi handler
-		//turn cgi response to HttpResponse
-	//else
-
-	std::ifstream pageFile(result.path);
-	if (!pageFile)
-		return (STATUS_INTERNAL_SERVER_ERROR);
-	std::stringstream buffer;
-	buffer << pageFile.rdbuf();
-	_response.setBody(buffer.str());
-	setContentTypeHeader(getContentTypeFromFilename(result.path));
-	return (STATUS_OK);
-}
-
 std::vector<std::string> splitBySemicolon(std::string str)
 {
 	std::vector<std::string> ret;
@@ -243,7 +222,7 @@ std::string getBoundary(const std::string& type)
 
 	if (parameters.size() < 2)
 		return ("");
-	if (isEqualIgnoreCase(parameters.at(0), "multipart/form-data"))
+	if (!isEqualIgnoreCase(parameters.at(0), "multipart/form-data"))
 		return ("");
 
 	std::string prefix = "boundary=";
@@ -270,6 +249,149 @@ std::string getBoundary(const std::string& type)
 	return (boundary);
 }
 
+eStatusCode parseFormPart(const std::string& part, FormData& f)
+{
+	size_t end = part.find("\r\n\r\n");
+	if (end == std::string::npos)
+		return (STATUS_BAD_REQUEST);
+
+	std::string headers = part.substr(0, end + 2); //ends after the first \r\n of \r\n\r\n
+	size_t start = end + 4;
+	f.content = part.substr(start); //after \r\n\r\n
+
+	start = 0;
+	end = headers.find("\r\n");
+	while (end != std::string::npos)
+	{
+		std::string line = headers.substr(start, end - start);
+		start = line.find(":");
+		if (start == std::string::npos || start == 0)
+			return (STATUS_BAD_REQUEST);
+		if (stringStartsWith(toLowerCaseStr(line), "content-type:"))
+		{
+			if (!f.contentType.empty())
+				return (STATUS_BAD_REQUEST);
+			start = line.find(":");
+			f.contentType = line.substr(start + 1);
+			f.contentType = trimString(f.contentType, " \t");
+			if (f.contentType.empty())
+				return (STATUS_BAD_REQUEST);
+		}
+		else if (stringStartsWith(toLowerCaseStr(line), "content-disposition:"))
+		{
+			if (!f.filename.empty() || !f.name.empty())
+				return (STATUS_BAD_REQUEST);
+			line = line.substr(start + 1);
+			line = trimString(line, " \t");
+			if (line.empty())
+				return (STATUS_BAD_REQUEST);
+			std::vector<std::string> names = splitBySemicolon(line);
+			if (!names.empty() && !isEqualIgnoreCase(names.at(0), "form-data"))
+				return (STATUS_BAD_REQUEST);
+			names.erase(names.begin());
+			for (const auto& n : names)
+			{
+				if (stringStartsWith(toLowerCaseStr(n), "name="))
+				{
+					f.name = trimString(n.substr(5), " \t");
+					if (f.name.size() > 2 && f.name.front() == '"' && f.name.back() == '"')
+						f.name = f.name.substr(1, f.name.size() - 2);
+					if (f.name.find('"') != std::string::npos)
+						return (STATUS_BAD_REQUEST);
+					if (f.name.empty())
+						return (STATUS_BAD_REQUEST);
+				}
+				else if (stringStartsWith(toLowerCaseStr(n), "filename="))
+				{
+					f.filename = trimString(n.substr(9), " \t");
+					if (f.filename.size() > 2 && f.filename.front() == '"' && f.filename.back() == '"')
+						f.filename = f.filename.substr(1, f.filename.size() - 2);
+					if (f.filename.find('"') != std::string::npos)
+						return (STATUS_BAD_REQUEST);
+					f.isFile = true;
+				}
+				else
+					return (STATUS_NOT_IMPLEMENTED);
+			}
+		}
+		headers = headers.substr(end + 2);
+		start = 0;
+		end = headers.find("\r\n");
+	}
+	if (f.name.empty())
+			return (STATUS_BAD_REQUEST);
+	return (STATUS_DEFAULT);
+}
+
+eStatusCode createFiles(const std::vector<FormData>& forms, const HttpRequest& request, const ServerConfig& _config)
+{
+	if (forms.empty())
+		return (STATUS_BAD_REQUEST);
+
+	std::vector<std::string> paths;
+	eStatusCode status = STATUS_DEFAULT;
+
+	for (const auto& f : forms)
+	{
+		if (f.isFile == false)
+			continue;
+		else
+		{
+			std::string path = request.getPath() + "/" + f.filename;
+			Router::RouterResult result = Router::resolvePostPath(path, _config);
+			if (result.status != Router::ResolveStatus::Success)
+			{
+				status = convertStatusCode(result.status);
+				break;
+			}
+			path = result.path;
+			if (std::filesystem::exists(path))
+
+			{
+				status = STATUS_CONFLICT;
+				break;
+			}
+			paths.push_back(path);
+
+			if (f.content.size() > _config.getClientMaxBodySize())
+			{
+				status = STATUS_CONTENT_TOO_LARGE;
+				break;
+			}
+			std::ofstream newFile(path, std::ios::binary);
+			if (!newFile.is_open())
+			{
+				status = STATUS_INTERNAL_SERVER_ERROR;
+				break;
+			}
+			newFile.write(f.content.data(), f.content.size());
+			if (!newFile.good())
+			{
+				status = STATUS_INTERNAL_SERVER_ERROR;
+				break;
+			}
+			newFile.close();
+			if (newFile.fail())
+			{
+				status = STATUS_INTERNAL_SERVER_ERROR;
+				break;
+			}
+		}
+
+		if (status != STATUS_DEFAULT)
+			break;
+	}
+	if (status != STATUS_DEFAULT)
+	{
+		for (const auto& p : paths)
+		{
+			std::filesystem::remove(p);
+		}
+		return (status);
+	}
+	return (STATUS_CREATED);
+}
+
 //! unfinished
 eStatusCode HttpHandler::handlePostMultiPart(const HttpRequest& request, std::string boundary)
 {
@@ -277,25 +399,68 @@ eStatusCode HttpHandler::handlePostMultiPart(const HttpRequest& request, std::st
 		return (STATUS_BAD_REQUEST);
 
 	std::vector<FormData> forms;
+	eStatusCode status;
 
 	std::string delim = "--" + boundary;
 	std::string final = delim + "--";
 	std::string body = request.getBody();
-	std::string headers;
-
-	size_t pos = body.find(delim + "\r\n");
-	headers = body.substr(0, pos);
-	if (pos != std::string::npos)
-		pos += delim.size() + 2;
-	else
+	if (!stringStartsWith(body, delim))
 		return (STATUS_BAD_REQUEST);
-	body = body.substr(pos);
+	while (stringStartsWith(body, delim))
+	{
+		if (stringStartsWith(body, final))
+		{
+			body = body.substr(final.size());
+			if (!body.empty() && body != "\r\n")
+				return (STATUS_BAD_REQUEST);
+			break;
+		}
+		body = body.substr(delim.size());
+		if (!stringStartsWith(body, "\r\n"))
+			return (STATUS_BAD_REQUEST);
+		body = body.substr(2);
+		size_t end = body.find("\r\n" + delim);
+		if (end == std::string::npos)
+			return (STATUS_BAD_REQUEST);
+		std::string part = body.substr(0, end);
+		FormData f;
+		status = parseFormPart(part, f);
+		if (status != STATUS_DEFAULT)
+			return (status);
+		body = body.substr(end + 2);
+		forms.push_back(f);
+	}
 
+	return (createFiles(forms, request, _config));
+}
+
+eStatusCode HttpHandler::handleOctetStream(const HttpRequest& request)
+{
+	Router::RouterResult result = Router::resolvePostPath(request.getPath(), _config);
+	if (result.status != Router::ResolveStatus::Success)
+		return (convertStatusCode(result.status));
+
+	if (std::filesystem::exists(result.path))
+		return (STATUS_CONFLICT);
+	if (request.getBody().size() > _config.getClientMaxBodySize())
+		return (STATUS_CONTENT_TOO_LARGE);
+
+	std::ofstream newFile(result.path, std::ios::binary);
+	if (!newFile.is_open())
+		return (STATUS_INTERNAL_SERVER_ERROR);
+
+	newFile.write(request.getBody().data(), request.getBody().size());
+	if (!newFile.good())
+		return (STATUS_INTERNAL_SERVER_ERROR);
+	_response.addHeader(PairString("Location", request.getPath()));
+	newFile.close();
+	if (newFile.fail())
+			return (STATUS_INTERNAL_SERVER_ERROR);
 	return (STATUS_CREATED);
 }
 
 
-eStatusCode HttpHandler::handlePostByContentType(const HttpRequest& request, const Router::RouterResult& result)
+eStatusCode HttpHandler::handlePostByContentType(const HttpRequest& request)
 {
 	VectorPairString contentType = request.searchHeaders("Content-Type");
 	std::string type = "application/octet-stream";
@@ -303,40 +468,42 @@ eStatusCode HttpHandler::handlePostByContentType(const HttpRequest& request, con
 		type = contentType.at(0).second;
 
 	if (isEqualIgnoreCase(type, "application/octet-stream"))
-	{
-		std::ofstream newFile(result.path);
-		if (!newFile.is_open())
-			return (STATUS_INTERNAL_SERVER_ERROR);
-
-		newFile << request.getBody();
-		if (!newFile.good())
-			return (STATUS_INTERNAL_SERVER_ERROR);
-		_response.addHeader(PairString("Location", request.getPath()));
-		return (STATUS_CREATED);
-	}
-	if (stringStartsWith(toLowerCaseStr(type), "multipart/form-data"))
-	{
-		handlePostMultiPart(request, getBoundary(type));
-		return (STATUS_CREATED);
-	}
+		return (handleOctetStream(request));
+	else if (stringStartsWith(toLowerCaseStr(type), "multipart/form-data"))
+		return (handlePostMultiPart(request, getBoundary(type)));
 	else
 		return (STATUS_UNSUPPORTED_MEDIA_TYPE);
 }
-eStatusCode HttpHandler::handlePost(const HttpRequest& request)
+
+eStatusCode HttpHandler::handleGet(const HttpRequest& request)
 {
-	Router::RouterResult result = Router::resolvePostPath(request.getPath(), _config);
+	Router::RouterResult result = Router::resolveGetPath(request.getPath(), _config);
 	if (result.status != Router::ResolveStatus::Success)
 		return (convertStatusCode(result.status));
-	if (std::filesystem::exists(result.path))
-		return (STATUS_CONFLICT);
-	if (request.getBody().size() > _config.getClientMaxBodySize())
-		return (STATUS_CONTENT_TOO_LARGE);
+
 	//if is CGI enabled
 		//send info to cgi handler
 		//turn cgi response to HttpResponse
 	//else
 
-	return (handlePostByContentType(request, result));
+	std::ifstream pageFile(result.path);
+	if (!pageFile)
+		return (STATUS_INTERNAL_SERVER_ERROR);
+	std::stringstream buffer;
+	buffer << pageFile.rdbuf();
+	_response.setBody(buffer.str());
+	setContentTypeHeader(getContentTypeFromFilename(result.path));
+	return (STATUS_OK);
+}
+
+eStatusCode HttpHandler::handlePost(const HttpRequest& request)
+{
+
+	//if is CGI enabled
+		//send info to cgi handler
+		//turn cgi response to HttpResponse
+	//else
+	return (handlePostByContentType(request));
 }
 
 eStatusCode HttpHandler::handleDelete(const HttpRequest& request)

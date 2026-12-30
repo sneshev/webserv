@@ -25,6 +25,7 @@ struct FormData
 	std::string filename;
 	std::string contentType;
 	std::string content;
+	bool isFile = false;
 };
 
 class HttpHandler
@@ -41,7 +42,8 @@ class HttpHandler
 	eStatusCode handleGet(const HttpRequest& request);
 	eStatusCode handlePost(const HttpRequest& request);
 	eStatusCode handleDelete(const HttpRequest& request);
-	eStatusCode handlePostByContentType(const HttpRequest& request, const Router::RouterResult& result);
+	eStatusCode handlePostByContentType(const HttpRequest& request);
+	eStatusCode handleOctetStream(const HttpRequest& request);
 	eStatusCode handlePostMultiPart(const HttpRequest& request, std::string type);
 
 	const HttpResponse& createErrorResponse(eStatusCode statusCode, const HttpRequest& request);

@@ -38,5 +38,6 @@ void testHttpResponse(void);
 void testGetHandler(void);
 void testErrorHandler1();
 void testPostHandler(void);
+void testPostHandlerAdditional(void);
 void testDeleteHandler(void);
 #endif
