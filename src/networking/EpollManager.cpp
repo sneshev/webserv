@@ -12,7 +12,7 @@ EpollManager::EpollManager()
 
 EpollManager::~EpollManager()
 {
-	Logger::log(INFO, "Closing epoll fd", BRR_Red);
+	Logger::log(CONN, "Closing epoll fd", BRR_Red);
 
 	if (_epollFd != -1)
 		close(_epollFd);

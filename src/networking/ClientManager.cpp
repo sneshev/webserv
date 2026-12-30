@@ -12,7 +12,7 @@ int	ClientManager::acceptClient(int fd, const ServerConfig& serverConfig)
 {
 	int clientFd = accept(fd, nullptr, nullptr);
 	if (clientFd == ERROR) {
-		Logger::log(DEBUG, "Failed to accept client", BRR_Red);
+		Logger::log(CONN, "Failed to accept client", BRR_Red);
 		return -1;
 	}
 
@@ -24,7 +24,7 @@ int	ClientManager::acceptClient(int fd, const ServerConfig& serverConfig)
 	Client client(clientFd, serverConfig);
 	_clients.emplace(clientFd, client);
 
-	Logger::logFd(INFO, "Accepted new client", clientFd, BRR_Green);
+	Logger::logFd(CONN, "Accepted new client", clientFd, BRR_Green);
 	return clientFd;
 }
 
@@ -42,7 +42,7 @@ void	ClientManager::handleClientSend(int fd)
 
 void	ClientManager::handleClientDown(int fd)
 {
-	Logger::logFd(INFO, "Closing client", fd, BRR_Red);
+	Logger::logFd(CONN, "Closing client", fd, BRR_Red);
 
 	close(fd);
 	_clients.erase(fd);
@@ -75,7 +75,7 @@ void	ClientManager::closeClients()
 	for (std::pair<const int, Client>& entry: _clients)
 	{
 		close(entry.first);
-		Logger::logFd(DEBUG, "Closed client", entry.first, BRR_White);
+		Logger::logFd(CONN, "Closed client", entry.first, BRR_White);
 	}
 }
 

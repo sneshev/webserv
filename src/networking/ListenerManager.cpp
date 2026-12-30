@@ -62,7 +62,7 @@ void	ListenerManager::createListener(const addrinfo* ai, const ServerConfig& ser
 	}
 	
 	_listeners.emplace(listener.fd, listener);
-	Logger::logFunc(INFO, [&listener](){listener.printListener("Succesfully set up listener");});
+	Logger::logFunc(CONN, [&listener](){listener.printListener("Succesfully set up listener");});
 }
 
 void	ListenerManager::setupListeners(const std::vector<ServerConfig>& serverConfigs)
@@ -111,7 +111,7 @@ int	ListenerManager::getListenerCount() const
 void	ListenerManager::handleListenerDown(int fd)
 {
 	const Listener& listener = getListener(fd);
-	Logger::logFunc(INFO, [&listener](){listener.printListener("Closing listener");});
+	Logger::logFunc(CONN, [&listener](){listener.printListener("Closing listener");});
 
 	close(fd);
 	_listeners.erase(fd);
@@ -123,7 +123,7 @@ void	ListenerManager::closeListeners()
 
 	for (std::pair<const int, Listener>& entry: _listeners)
 	{
-		Logger::logFunc(DEBUG, [&entry](){entry.second.printListener("Closing listener");});
+		Logger::logFunc(CONN, [&entry](){entry.second.printListener("Closing listener");});
 		close(entry.first);
 	}
 }

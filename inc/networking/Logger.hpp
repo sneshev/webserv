@@ -8,6 +8,7 @@ enum LogLevel
 	HTTP,
 	DEBUG,
 	INFO,
+	CONN,
 	LOGERR
 };
 
@@ -28,6 +29,7 @@ class Logger
 				case HTTP: std::cout << "\n" << color << msg << "\n" << BRR_Reset; break;
 				case DEBUG: std::cout << "\n" << color << msg << "\n" << BRR_Reset; break;
 				case INFO: std::cout << "\n" << color << msg << "\n" << BRR_Reset; break;
+				case CONN: std::cout << "\n" << color << msg << "\n" << BRR_Reset; break;
 				case LOGERR: std::cerr << "\n" << color << msg << "\n" << BRR_Reset; break;
 			}
 		};
@@ -44,6 +46,7 @@ class Logger
 				case HTTP: std::cout << color << s << "\n" << BRR_Reset; break;
 				case DEBUG: std::cout << color << s << "\n" << BRR_Reset; break;
 				case INFO: std::cout << color << s << "\n" << BRR_Reset; break;
+				case CONN: std::cout << color << s << "\n" << BRR_Reset; break;
 				case LOGERR: std::cerr << color << s << "\n" << BRR_Reset; break;
 			}
 		};
@@ -59,6 +62,7 @@ class Logger
 				case HTTP: func(); break;
 				case DEBUG: func(); break;
 				case INFO: func(); break;
+				case CONN: func(); break;
 				case LOGERR: func(); break;
 			}
 		}
