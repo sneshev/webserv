@@ -11,16 +11,20 @@ ClientManager::~ClientManager()
 int	ClientManager::acceptClient(int fd, const ServerConfig& serverConfig)
 {
 	int clientFd = accept(fd, nullptr, nullptr);
-	if (clientFd == ERROR)
-		throw std::runtime_error(strerror(errno));
+	if (clientFd == ERROR) {
+		Logger::log(DEBUG, "Failed to accept client", BRR_Red);
+		return -1;
+	}
 
-	if (fcntl(clientFd, F_SETFL, O_NONBLOCK) == ERROR)
+	if (fcntl(clientFd, F_SETFL, O_NONBLOCK) == ERROR) {
+		close(clientFd);
 		throw std::runtime_error(strerror(errno));
+	}
 
 	Client client(clientFd, serverConfig);
 	_clients.emplace(clientFd, client);
 
-	std::cout << BRR_Green << "accepted client with fd " << clientFd << "\n" << BRR_Reset;
+	Logger::logFd(INFO, "Accepted new client", clientFd, BRR_Green);
 	return clientFd;
 }
 
@@ -38,7 +42,8 @@ void	ClientManager::handleClientSend(int fd)
 
 void	ClientManager::handleClientDown(int fd)
 {
-	std::cout << BRR_Red << "Closing client with fd " << fd << "\n" << BRR_Reset;
+	Logger::logFd(INFO, "Closing client", fd, BRR_Red);
+
 	close(fd);
 	_clients.erase(fd);
 }
@@ -58,16 +63,19 @@ bool	ClientManager::hasPendingResponse(int fd) const
 	return getClient(fd).hasPendingResponse();
 }
 
-void	ClientManager::closeClients()
-{
-	for (std::pair<const int, Client>& entry: _clients)
-	{
-		std::cout << "Closing client with fd " << entry.first << "\n";
-		close(entry.first);
-	}
-}
-
 Client&	ClientManager::getClient(int fd)
 {
 	return _clients.at(fd);
 }
+
+void	ClientManager::closeClients()
+{
+	Logger::log(INFO, "Closing all clients...", BRR_Red);
+
+	for (std::pair<const int, Client>& entry: _clients)
+	{
+		close(entry.first);
+		Logger::logFd(DEBUG, "Closed client", entry.first, BRR_White);
+	}
+}
+

@@ -3,6 +3,7 @@
 #include "ListenerManager.hpp"
 #include "ClientManager.hpp"
 #include "EpollManager.hpp"
+#include "Logger.hpp"
 
 #include <exception>
 #include <iostream>

@@ -4,13 +4,13 @@ ListenerManager::ListenerManager(const std::vector<ServerConfig>& serverConfigs)
 {
 	try
 	{
-		std::cout << "Attempting to setup the listeners...\n";
+		Logger::log(INFO, "Attempting to setup listeners...", BRR_Yellow);
 		setupListeners(serverConfigs);
 	}
 	catch(const std::exception& e)
 	{
 		closeListeners();
-		std::cerr << "Error: " << e.what() << '\n';
+		Logger::log(LOGERR, e.what(), BRR_Magenta);
 		throw std::runtime_error("ListenerManager failed to setup");
 	}
 }
@@ -48,12 +48,21 @@ void	ListenerManager::createListener(const addrinfo* ai, const ServerConfig& ser
 {
 	Listener listener(ai, serverConfig);
 
-	createSocket(listener);
-	bindSocket(listener);
-	listenSocket(listener);
-
+	try
+	{
+		createSocket(listener);
+		bindSocket(listener);
+		listenSocket(listener);
+	}
+	catch(const std::exception& e)
+	{
+		if (listener.fd != -1)
+			close(listener.fd);
+		throw;
+	}
+	
 	_listeners.emplace(listener.fd, listener);
-	listener.printListener("Succesfully set up listener");
+	Logger::logFunc(INFO, [&listener](){listener.printListener("Succesfully set up listener");});
 }
 
 void	ListenerManager::setupListeners(const std::vector<ServerConfig>& serverConfigs)
@@ -89,7 +98,7 @@ const Listener&	ListenerManager::getListener(int fd) const
 	return _listeners.at(fd);
 }
 
-const std::unordered_map<int, Listener>	ListenerManager::getListeners() const
+const std::unordered_map<int, Listener>&	ListenerManager::getListeners() const
 {
 	return _listeners;
 }
@@ -99,12 +108,10 @@ int	ListenerManager::getListenerCount() const
 	return _listeners.size();
 }
 
-
 void	ListenerManager::handleListenerDown(int fd)
 {
-	// JUST FOR PRINTING
 	const Listener& listener = getListener(fd);
-	listener.printListener("Closing listener");
+	Logger::logFunc(INFO, [&listener](){listener.printListener("Closing listener");});
 
 	close(fd);
 	_listeners.erase(fd);
@@ -112,9 +119,11 @@ void	ListenerManager::handleListenerDown(int fd)
 
 void	ListenerManager::closeListeners()
 {
+	Logger::log(INFO, "Closing all listeners...", BRR_Red);
+
 	for (std::pair<const int, Listener>& entry: _listeners)
 	{
-		entry.second.printListener("Closing listener");
+		Logger::logFunc(DEBUG, [&entry](){entry.second.printListener("Closing listener");});
 		close(entry.first);
 	}
 }
