@@ -6,7 +6,7 @@
 /*   By: yaepark <yaepark@student.codam.nl>           +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/12/03 17:59:20 by yaepark       #+#    #+#                 */
-/*   Updated: 2026/12/30 17:33:13 by yaepark       ########   odam.nl         */
+/*   Updated: 2026/12/30 18:23:51 by yaepark       ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -229,10 +229,12 @@ std::string getBoundary(const std::string& type)
 	int countBoundary = 0;
 	for (const auto& p : parameters)
 	{
-		if (stringStartsWith(toLowerCaseStr(p), prefix))
+		std::string parameter = trimString(p, " \t");
+		if (stringStartsWith(toLowerCaseStr(parameter), prefix))
 		{
 			size_t pos = prefix.size();
-			boundary = p.substr(pos);
+			boundary = parameter.substr(pos);
+			boundary = trimString(boundary, " \t");
 			if (boundary.size() > 2 && boundary.front() == '"' && boundary.back() == '"')
 				boundary = boundary.substr(1, boundary.size() - 2);
 			if (boundary.find('"') != std::string::npos)
@@ -243,7 +245,7 @@ std::string getBoundary(const std::string& type)
 		}
 		if (countBoundary > 1)
 			return ("");
-		if (p.empty())
+		if (parameter.empty())
 			return ("");
 	}
 	return (boundary);
@@ -255,58 +257,70 @@ eStatusCode parseFormPart(const std::string& part, FormData& f)
 	if (end == std::string::npos)
 		return (STATUS_BAD_REQUEST);
 
-	std::string headers = part.substr(0, end + 2); //ends after the first \r\n of \r\n\r\n
-	size_t start = end + 4;
-	f.content = part.substr(start); //after \r\n\r\n
+	std::string headers = part.substr(0, end);
+	f.content = part.substr(end + 4);
 
-	start = 0;
-	end = headers.find("\r\n");
-	while (end != std::string::npos)
+	bool hasDisposition = false;
+	bool hasName = false;
+	bool hasFilename = false;
+	bool hasContentType = false;
+	size_t start = 0;
+	while (start <= headers.size())
 	{
-		std::string line = headers.substr(start, end - start);
-		start = line.find(":");
-		if (start == std::string::npos || start == 0)
+		size_t lineEnd = headers.find("\r\n", start);
+		std::string line = headers.substr(start,
+			lineEnd == std::string::npos ? std::string::npos : lineEnd - start);
+		if (line.empty())
 			return (STATUS_BAD_REQUEST);
-		if (stringStartsWith(toLowerCaseStr(line), "content-type:"))
+		size_t colon = line.find(":");
+		if (colon == std::string::npos || colon == 0)
+			return (STATUS_BAD_REQUEST);
+		std::string headerName = trimString(line.substr(0, colon), " \t");
+		std::string headerValue = trimString(line.substr(colon + 1), " \t");
+		if (headerValue.empty())
+			return (STATUS_BAD_REQUEST);
+
+		if (isEqualIgnoreCase(headerName, "content-type"))
 		{
-			if (!f.contentType.empty())
+			if (hasContentType)
 				return (STATUS_BAD_REQUEST);
-			start = line.find(":");
-			f.contentType = line.substr(start + 1);
-			f.contentType = trimString(f.contentType, " \t");
-			if (f.contentType.empty())
-				return (STATUS_BAD_REQUEST);
+			hasContentType = true;
+			f.contentType = headerValue;
 		}
-		else if (stringStartsWith(toLowerCaseStr(line), "content-disposition:"))
+		else if (isEqualIgnoreCase(headerName, "content-disposition"))
 		{
-			if (!f.filename.empty() || !f.name.empty())
+			if (hasDisposition)
 				return (STATUS_BAD_REQUEST);
-			line = line.substr(start + 1);
-			line = trimString(line, " \t");
-			if (line.empty())
+			hasDisposition = true;
+			std::vector<std::string> parameters = splitBySemicolon(headerValue);
+			if (parameters.empty() || !isEqualIgnoreCase(parameters.at(0), "form-data"))
 				return (STATUS_BAD_REQUEST);
-			std::vector<std::string> names = splitBySemicolon(line);
-			if (!names.empty() && !isEqualIgnoreCase(names.at(0), "form-data"))
-				return (STATUS_BAD_REQUEST);
-			names.erase(names.begin());
-			for (const auto& n : names)
+			for (size_t i = 1; i < parameters.size(); ++i)
 			{
-				if (stringStartsWith(toLowerCaseStr(n), "name="))
+				std::string parameter = trimString(parameters.at(i), " \t");
+				if (stringStartsWith(toLowerCaseStr(parameter), "name="))
 				{
-					f.name = trimString(n.substr(5), " \t");
+					if (hasName)
+						return (STATUS_BAD_REQUEST);
+					hasName = true;
+					f.name = trimString(parameter.substr(5), " \t");
 					if (f.name.size() > 2 && f.name.front() == '"' && f.name.back() == '"')
 						f.name = f.name.substr(1, f.name.size() - 2);
-					if (f.name.find('"') != std::string::npos)
-						return (STATUS_BAD_REQUEST);
-					if (f.name.empty())
+					if (f.name.empty() || f.name.find('"') != std::string::npos)
 						return (STATUS_BAD_REQUEST);
 				}
-				else if (stringStartsWith(toLowerCaseStr(n), "filename="))
+				else if (stringStartsWith(toLowerCaseStr(parameter), "filename="))
 				{
-					f.filename = trimString(n.substr(9), " \t");
+					if (hasFilename)
+						return (STATUS_BAD_REQUEST);
+					hasFilename = true;
+					f.filename = trimString(parameter.substr(9), " \t");
 					if (f.filename.size() > 2 && f.filename.front() == '"' && f.filename.back() == '"')
 						f.filename = f.filename.substr(1, f.filename.size() - 2);
-					if (f.filename.find('"') != std::string::npos)
+					if (f.filename.empty() || f.filename.find('"') != std::string::npos)
+						return (STATUS_BAD_REQUEST);
+					if (f.filename.find('/') != std::string::npos
+						|| f.filename.find('\\') != std::string::npos)
 						return (STATUS_BAD_REQUEST);
 					f.isFile = true;
 				}
@@ -314,12 +328,15 @@ eStatusCode parseFormPart(const std::string& part, FormData& f)
 					return (STATUS_NOT_IMPLEMENTED);
 			}
 		}
-		headers = headers.substr(end + 2);
-		start = 0;
-		end = headers.find("\r\n");
+		else
+			return (STATUS_NOT_IMPLEMENTED);
+
+		if (lineEnd == std::string::npos)
+			break;
+		start = lineEnd + 2;
 	}
-	if (f.name.empty())
-			return (STATUS_BAD_REQUEST);
+	if (!hasDisposition || !hasName)
+		return (STATUS_BAD_REQUEST);
 	return (STATUS_DEFAULT);
 }
 
@@ -337,8 +354,11 @@ eStatusCode createFiles(const std::vector<FormData>& forms, const HttpRequest& r
 			continue;
 		else
 		{
-			std::string path = request.getPath() + f.filename;
-			Router::RouterResult result = Router::resolvePostPath(path, _config);
+			std::string path = request.getPath();
+			if (path.empty() || path.back() != '/')
+				path += "/";
+			path += f.filename;
+			Router::RouterResult result = Router::resolvePostPath(percentDecodeStr(path), _config);
 			if (result.status != Router::ResolveStatus::Success)
 			{
 				status = convertStatusCode(result.status);
@@ -367,6 +387,7 @@ eStatusCode createFiles(const std::vector<FormData>& forms, const HttpRequest& r
 			newFile.write(f.content.data(), f.content.size());
 			if (!newFile.good())
 			{
+				newFile.close();
 				status = STATUS_INTERNAL_SERVER_ERROR;
 				break;
 			}
@@ -385,7 +406,8 @@ eStatusCode createFiles(const std::vector<FormData>& forms, const HttpRequest& r
 	{
 		for (const auto& p : paths)
 		{
-			std::filesystem::remove(p);
+			std::error_code removeError;
+			std::filesystem::remove(p, removeError);
 		}
 		return (status);
 	}
@@ -436,7 +458,7 @@ eStatusCode HttpHandler::handlePostMultiPart(const HttpRequest& request, std::st
 
 eStatusCode HttpHandler::handleOctetStream(const HttpRequest& request)
 {
-	Router::RouterResult result = Router::resolvePostPath(request.getPath(), _config);
+	Router::RouterResult result = Router::resolvePostPath(percentDecodeStr(request.getPath()), _config);
 	if (result.status != Router::ResolveStatus::Success)
 		return (convertStatusCode(result.status));
 
@@ -451,11 +473,20 @@ eStatusCode HttpHandler::handleOctetStream(const HttpRequest& request)
 
 	newFile.write(request.getBody().data(), request.getBody().size());
 	if (!newFile.good())
+	{
+		newFile.close();
+		std::error_code removeError;
+		std::filesystem::remove(result.path, removeError);
 		return (STATUS_INTERNAL_SERVER_ERROR);
-	_response.addHeader(PairString("Location", request.getPath()));
+	}
 	newFile.close();
 	if (newFile.fail())
-			return (STATUS_INTERNAL_SERVER_ERROR);
+	{
+		std::error_code removeError;
+		std::filesystem::remove(result.path, removeError);
+		return (STATUS_INTERNAL_SERVER_ERROR);
+	}
+	_response.addHeader(PairString("Location", request.getPath()));
 	return (STATUS_CREATED);
 }
 
@@ -477,7 +508,7 @@ eStatusCode HttpHandler::handlePostByContentType(const HttpRequest& request)
 
 eStatusCode HttpHandler::handleGet(const HttpRequest& request)
 {
-	Router::RouterResult result = Router::resolveGetPath(request.getPath(), _config);
+	Router::RouterResult result = Router::resolveGetPath(percentDecodeStr(request.getPath()), _config);
 	if (result.status != Router::ResolveStatus::Success)
 		return (convertStatusCode(result.status));
 
@@ -508,7 +539,7 @@ eStatusCode HttpHandler::handlePost(const HttpRequest& request)
 
 eStatusCode HttpHandler::handleDelete(const HttpRequest& request)
 {
-	Router::RouterResult result = Router::resolveDeletePath(request.getPath(), _config);
+	Router::RouterResult result = Router::resolveDeletePath(percentDecodeStr(request.getPath()), _config);
 	if (result.status != Router::ResolveStatus::Success)
 		return (convertStatusCode(result.status));
 
@@ -522,6 +553,8 @@ eStatusCode HttpHandler::handleDelete(const HttpRequest& request)
 		return (STATUS_NOT_FOUND);
 	return (STATUS_NO_CONTENT);
 }
+
+
 
 //! need to handle request headers
 const HttpResponse& HttpHandler::handleRequest(const HttpRequest& request)
